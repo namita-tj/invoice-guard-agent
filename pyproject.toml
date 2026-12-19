@@ -24,7 +24,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Hosted model providers (optional; the default model is local Ollama)
+anthropic = ["langchain-anthropic>=1.0"]
+openai = ["langchain-openai>=1.0"]
+google = ["langchain-google-genai>=4.0"]
+hosted = ["local-idp-agent[anthropic,openai,google]"]
 dev = [
+    "local-idp-agent[hosted]",
     "pytest==8.3.5",
     "pytest-cov==6.1.0",
     "ruff>=0.8",
@@ -67,4 +73,4 @@ warn_unused_ignores = true
 explicit_package_bases = true
 follow_imports = "silent"  # report only the files listed below
 # Type-checked so far: the CLI. Widen this list as the rest of the code is annotated.
-files = ["src/cli"]
+files = ["src/cli", "src/llm.py"]
