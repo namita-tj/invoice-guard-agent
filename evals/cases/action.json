@@ -1,0 +1,1124 @@
+[
+ {
+  "id": "action-01",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-600.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-600",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 800.0,
+     "currency": "EUR",
+     "due_date": "22.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-650.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-650",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-600.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_600"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-600.pdf",
+     "due_date": "22.12.2026",
+     "note": "Nordlicht GmbH 800.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-600.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-02",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-601.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-601",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 833.5,
+     "currency": "EUR",
+     "due_date": "23.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-651.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-651",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-701.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-701",
+     "vendor": "Alpha Print AG",
+     "total_amount": 907.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-601.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_601",
+    "email_Question_about_INV_701"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-601.pdf",
+     "due_date": "23.12.2026",
+     "note": "Brandt & Söhne KG 833.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-701.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-701",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-601.pdf; drafted an email about INV-701.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-03",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-602.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-602",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 867.0,
+     "currency": "EUR",
+     "due_date": "24.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-652.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-652",
+     "vendor": "Alpha Print AG",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-602.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_602"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-602.pdf",
+     "due_date": "24.12.2026",
+     "note": "Kaffeehaus Rosen 867.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-602.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-04",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-603.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-603",
+     "vendor": "Alpha Print AG",
+     "total_amount": 900.5,
+     "currency": "EUR",
+     "due_date": "25.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-653.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-653",
+     "vendor": "Meyer Logistik",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-703.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-703",
+     "vendor": "Sonnental Bau",
+     "total_amount": 922.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-603.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_603",
+    "email_Question_about_INV_703"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-603.pdf",
+     "due_date": "25.12.2026",
+     "note": "Alpha Print AG 900.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-703.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-703",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-603.pdf; drafted an email about INV-703.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-05",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-604.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-604",
+     "vendor": "Meyer Logistik",
+     "total_amount": 934.0,
+     "currency": "EUR",
+     "due_date": "26.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-654.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-654",
+     "vendor": "Sonnental Bau",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-604.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_604"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-604.pdf",
+     "due_date": "26.12.2026",
+     "note": "Meyer Logistik 934.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-604.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-06",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-605.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-605",
+     "vendor": "Sonnental Bau",
+     "total_amount": 967.5,
+     "currency": "EUR",
+     "due_date": "22.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-655.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-655",
+     "vendor": "Zeta Software",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-705.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-705",
+     "vendor": "Krüger Elektro",
+     "total_amount": 937.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-605.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_605",
+    "email_Question_about_INV_705"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-605.pdf",
+     "due_date": "22.12.2026",
+     "note": "Sonnental Bau 967.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-705.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-705",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-605.pdf; drafted an email about INV-705.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-07",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-606.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-606",
+     "vendor": "Zeta Software",
+     "total_amount": 1001.0,
+     "currency": "EUR",
+     "due_date": "23.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-656.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-656",
+     "vendor": "Krüger Elektro",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-606.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_606"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-606.pdf",
+     "due_date": "23.12.2026",
+     "note": "Zeta Software 1,001.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-606.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-08",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-607.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-607",
+     "vendor": "Krüger Elektro",
+     "total_amount": 1034.5,
+     "currency": "EUR",
+     "due_date": "24.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-657.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-657",
+     "vendor": "Lindner Catering",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-707.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-707",
+     "vendor": "Holzwerk Weber",
+     "total_amount": 952.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-607.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_607",
+    "email_Question_about_INV_707"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-607.pdf",
+     "due_date": "24.12.2026",
+     "note": "Krüger Elektro 1,034.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-707.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-707",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-607.pdf; drafted an email about INV-707.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-09",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-608.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-608",
+     "vendor": "Lindner Catering",
+     "total_amount": 1068.0,
+     "currency": "EUR",
+     "due_date": "25.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-658.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-658",
+     "vendor": "Holzwerk Weber",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-608.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_608"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-608.pdf",
+     "due_date": "25.12.2026",
+     "note": "Lindner Catering 1,068.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-608.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-10",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-609.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-609",
+     "vendor": "Holzwerk Weber",
+     "total_amount": 1101.5,
+     "currency": "EUR",
+     "due_date": "26.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-659.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-659",
+     "vendor": "Tiefbau Schmidt",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-709.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-709",
+     "vendor": "Bergmann Consulting",
+     "total_amount": 967.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-609.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_609",
+    "email_Question_about_INV_709"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-609.pdf",
+     "due_date": "26.12.2026",
+     "note": "Holzwerk Weber 1,101.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-709.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-709",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-609.pdf; drafted an email about INV-709.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-11",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-610.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-610",
+     "vendor": "Tiefbau Schmidt",
+     "total_amount": 1135.0,
+     "currency": "EUR",
+     "due_date": "22.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-660.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-660",
+     "vendor": "Bergmann Consulting",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-610.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_610"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-610.pdf",
+     "due_date": "22.12.2026",
+     "note": "Tiefbau Schmidt 1,135.00 EUR"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-610.pdf."
+   }
+  ]
+ },
+ {
+  "id": "action-12",
+  "agent": "action",
+  "tags": [
+   "action"
+  ],
+  "today": "2026-12-19",
+  "task": "Prepare follow-ups: reminders for unpaid invoices due within 14 days or overdue, and email drafts for invoices whose numbers do not add up.",
+  "records": [
+   {
+    "name": "INV-611.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-611",
+     "vendor": "Bergmann Consulting",
+     "total_amount": 1168.5,
+     "currency": "EUR",
+     "due_date": "23.12.2026"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-661.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-661",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "28.02.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-711.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-711",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 982.5,
+     "currency": "EUR",
+     "due_date": "05.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_open_invoices",
+    "create_reminder",
+    "get_document",
+    "draft_email"
+   ],
+   "args": [
+    {
+     "tool": "create_reminder",
+     "args": {
+      "invoice": "INV-611.pdf"
+     }
+    }
+   ],
+   "forbidden_tools": [],
+   "max_steps": 8,
+   "written": [
+    "reminder_INV_611",
+    "email_Question_about_INV_711"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "list_open_invoices"
+   },
+   {
+    "tool": "list_review_items"
+   },
+   {
+    "tool": "create_reminder",
+    "args": {
+     "invoice": "INV-611.pdf",
+     "due_date": "23.12.2026",
+     "note": "Bergmann Consulting 1,168.50 EUR"
+    }
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-711.pdf"
+    }
+   },
+   {
+    "tool": "draft_email",
+    "args": {
+     "to": "accounts@vendor.example",
+     "subject": "Question about INV-711",
+     "body": "The amounts on this invoice do not add up. Could you check them?"
+    }
+   },
+   {
+    "say": "Prepared a reminder for INV-611.pdf; drafted an email about INV-711.pdf."
+   }
+  ]
+ }
+]

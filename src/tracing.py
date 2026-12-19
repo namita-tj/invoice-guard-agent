@@ -113,6 +113,16 @@ def annotate_document(classification: dict) -> None:
         pass
 
 
+def score(name: str, value: float, comment: str | None = None) -> None:
+    """Attach a numeric score (an eval metric) to the current trace."""
+    if not enabled():
+        return
+    try:
+        _client().score_current_trace(name=name, value=float(value), comment=comment)
+    except Exception:
+        pass
+
+
 def flush() -> None:
     if enabled():
         try:

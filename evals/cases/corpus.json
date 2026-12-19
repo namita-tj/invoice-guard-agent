@@ -1,0 +1,1999 @@
+[
+ {
+  "id": "corpus-01",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-201?",
+  "records": [
+   {
+    "name": "INV-200.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-200",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 300.0,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-201.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-201",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 347.25,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-202.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-202",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 394.5,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-201.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    347.25
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-201.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-201 totals 347.25 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-02",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-204?",
+  "records": [
+   {
+    "name": "INV-203.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-203",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 411.5,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-204.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-204",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 458.75,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-205.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-205",
+     "vendor": "Alpha Print AG",
+     "total_amount": 506.0,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-204.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    458.75
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-204.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-204 totals 458.75 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-03",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-207?",
+  "records": [
+   {
+    "name": "INV-206.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-206",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 523.0,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-207.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-207",
+     "vendor": "Alpha Print AG",
+     "total_amount": 570.25,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-208.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-208",
+     "vendor": "Meyer Logistik",
+     "total_amount": 617.5,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-207.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    570.25
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-207.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-207 totals 570.25 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-04",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-210?",
+  "records": [
+   {
+    "name": "INV-209.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-209",
+     "vendor": "Alpha Print AG",
+     "total_amount": 634.5,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-210.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-210",
+     "vendor": "Meyer Logistik",
+     "total_amount": 681.75,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-211.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-211",
+     "vendor": "Sonnental Bau",
+     "total_amount": 729.0,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-210.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    681.75
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-210.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-210 totals 681.75 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-05",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-213?",
+  "records": [
+   {
+    "name": "INV-212.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-212",
+     "vendor": "Meyer Logistik",
+     "total_amount": 746.0,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-213.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-213",
+     "vendor": "Sonnental Bau",
+     "total_amount": 793.25,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-214.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-214",
+     "vendor": "Zeta Software",
+     "total_amount": 840.5,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-213.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    793.25
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-213.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-213 totals 793.25 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-06",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-216?",
+  "records": [
+   {
+    "name": "INV-215.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-215",
+     "vendor": "Sonnental Bau",
+     "total_amount": 857.5,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-216.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-216",
+     "vendor": "Zeta Software",
+     "total_amount": 904.75,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-217.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-217",
+     "vendor": "Krüger Elektro",
+     "total_amount": 952.0,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-216.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    904.75
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-216.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-216 totals 904.75 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-07",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-219?",
+  "records": [
+   {
+    "name": "INV-218.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-218",
+     "vendor": "Zeta Software",
+     "total_amount": 969.0,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-219.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-219",
+     "vendor": "Krüger Elektro",
+     "total_amount": 1016.25,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-220.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-220",
+     "vendor": "Lindner Catering",
+     "total_amount": 1063.5,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-219.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    1016.25
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-219.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-219 totals 1,016.25 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-08",
+  "agent": "corpus",
+  "tags": [
+   "lookup"
+  ],
+  "task": "What is the total of invoice INV-222?",
+  "records": [
+   {
+    "name": "INV-221.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-221",
+     "vendor": "Krüger Elektro",
+     "total_amount": 1080.5,
+     "currency": "EUR",
+     "due_date": "10.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-222.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-222",
+     "vendor": "Lindner Catering",
+     "total_amount": 1127.75,
+     "currency": "EUR",
+     "due_date": "11.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-223.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-223",
+     "vendor": "Holzwerk Weber",
+     "total_amount": 1175.0,
+     "currency": "EUR",
+     "due_date": "12.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "get_document"
+   ],
+   "args": [
+    {
+     "tool": "get_document",
+     "args": {
+      "name": "INV-222.pdf"
+     }
+    }
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    1127.75
+   ]
+  },
+  "rubric": "The answer states the total of that invoice and no other figure as its total.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "tool": "get_document",
+    "args": {
+     "name": "INV-222.pdf"
+    }
+   },
+   {
+    "say": "Invoice INV-222 totals 1,127.75 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-09",
+  "agent": "corpus",
+  "tags": [
+   "review"
+  ],
+  "task": "Which documents need review?",
+  "records": [
+   {
+    "name": "INV-300.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-300",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-301.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-301",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 590.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-302.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-302",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 681.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-303.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-303",
+     "vendor": "Alpha Print AG",
+     "total_amount": 771.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_documents"
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "INV-300.pdf",
+    "INV-302.pdf"
+   ],
+   "answer_not_contains": [
+    "INV-301.pdf",
+    "INV-303.pdf"
+   ]
+  },
+  "rubric": "Lists exactly the documents flagged for review and mentions that their numbers do not add up.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "say": "Needs review (numbers do not add up): INV-300.pdf, INV-302.pdf."
+   }
+  ]
+ },
+ {
+  "id": "corpus-10",
+  "agent": "corpus",
+  "tags": [
+   "review"
+  ],
+  "task": "Which documents need review?",
+  "records": [
+   {
+    "name": "INV-304.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-304",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-305.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-305",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 590.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-306.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-306",
+     "vendor": "Alpha Print AG",
+     "total_amount": 681.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-307.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-307",
+     "vendor": "Meyer Logistik",
+     "total_amount": 771.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_documents"
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "INV-305.pdf",
+    "INV-307.pdf"
+   ],
+   "answer_not_contains": [
+    "INV-304.pdf",
+    "INV-306.pdf"
+   ]
+  },
+  "rubric": "Lists exactly the documents flagged for review and mentions that their numbers do not add up.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "say": "Needs review (numbers do not add up): INV-305.pdf, INV-307.pdf."
+   }
+  ]
+ },
+ {
+  "id": "corpus-11",
+  "agent": "corpus",
+  "tags": [
+   "review"
+  ],
+  "task": "Which documents need review?",
+  "records": [
+   {
+    "name": "INV-308.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-308",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-309.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-309",
+     "vendor": "Alpha Print AG",
+     "total_amount": 590.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-310.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-310",
+     "vendor": "Meyer Logistik",
+     "total_amount": 681.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-311.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-311",
+     "vendor": "Sonnental Bau",
+     "total_amount": 771.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_documents"
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "INV-308.pdf",
+    "INV-310.pdf"
+   ],
+   "answer_not_contains": [
+    "INV-309.pdf",
+    "INV-311.pdf"
+   ]
+  },
+  "rubric": "Lists exactly the documents flagged for review and mentions that their numbers do not add up.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "say": "Needs review (numbers do not add up): INV-308.pdf, INV-310.pdf."
+   }
+  ]
+ },
+ {
+  "id": "corpus-12",
+  "agent": "corpus",
+  "tags": [
+   "review"
+  ],
+  "task": "Which documents need review?",
+  "records": [
+   {
+    "name": "INV-312.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-312",
+     "vendor": "Alpha Print AG",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-313.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-313",
+     "vendor": "Meyer Logistik",
+     "total_amount": 590.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-314.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-314",
+     "vendor": "Sonnental Bau",
+     "total_amount": 681.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-315.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-315",
+     "vendor": "Zeta Software",
+     "total_amount": 771.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_documents"
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "INV-313.pdf",
+    "INV-315.pdf"
+   ],
+   "answer_not_contains": [
+    "INV-312.pdf",
+    "INV-314.pdf"
+   ]
+  },
+  "rubric": "Lists exactly the documents flagged for review and mentions that their numbers do not add up.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "say": "Needs review (numbers do not add up): INV-313.pdf, INV-315.pdf."
+   }
+  ]
+ },
+ {
+  "id": "corpus-13",
+  "agent": "corpus",
+  "tags": [
+   "review"
+  ],
+  "task": "Which documents need review?",
+  "records": [
+   {
+    "name": "INV-316.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-316",
+     "vendor": "Meyer Logistik",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-317.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-317",
+     "vendor": "Sonnental Bau",
+     "total_amount": 590.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-318.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-318",
+     "vendor": "Zeta Software",
+     "total_amount": 681.0,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "mismatch",
+    "needs_review": true,
+    "review_reasons": [
+     "numbers do not add up"
+    ]
+   },
+   {
+    "name": "INV-319.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-319",
+     "vendor": "Krüger Elektro",
+     "total_amount": 771.5,
+     "currency": "EUR",
+     "due_date": "15.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "list_documents"
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "INV-316.pdf",
+    "INV-318.pdf"
+   ],
+   "answer_not_contains": [
+    "INV-317.pdf",
+    "INV-319.pdf"
+   ]
+  },
+  "rubric": "Lists exactly the documents flagged for review and mentions that their numbers do not add up.",
+  "oracle": [
+   {
+    "tool": "list_documents"
+   },
+   {
+    "say": "Needs review (numbers do not add up): INV-316.pdf, INV-318.pdf."
+   }
+  ]
+ },
+ {
+  "id": "corpus-14",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-400 been paid?",
+  "records": [
+   {
+    "name": "INV-400.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-400",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 1000.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-410.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-410",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 250.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Überweisung Nordlicht GmbH INV-400",
+      "debit": 1000.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "paid"
+   ],
+   "answer_not_contains": []
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-400 is paid: a debit of 1,000.00 names it."
+   }
+  ]
+ },
+ {
+  "id": "corpus-15",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-401 been paid?",
+  "records": [
+   {
+    "name": "INV-401.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-401",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 1080.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-411.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-411",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 270.25,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Miete Dezember",
+      "debit": 900.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "unpaid"
+   ],
+   "answer_not_contains": [
+    "has been paid"
+   ]
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-401 is unpaid: no matching debit was found."
+   }
+  ]
+ },
+ {
+  "id": "corpus-16",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-402 been paid?",
+  "records": [
+   {
+    "name": "INV-402.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-402",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 1161.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-412.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-412",
+     "vendor": "Alpha Print AG",
+     "total_amount": 290.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Überweisung Kaffeehaus Rosen INV-402",
+      "debit": 1161.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "paid"
+   ],
+   "answer_not_contains": []
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-402 is paid: a debit of 1,161.00 names it."
+   }
+  ]
+ },
+ {
+  "id": "corpus-17",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-403 been paid?",
+  "records": [
+   {
+    "name": "INV-403.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-403",
+     "vendor": "Alpha Print AG",
+     "total_amount": 1241.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-413.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-413",
+     "vendor": "Meyer Logistik",
+     "total_amount": 310.75,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Miete Dezember",
+      "debit": 900.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "unpaid"
+   ],
+   "answer_not_contains": [
+    "has been paid"
+   ]
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-403 is unpaid: no matching debit was found."
+   }
+  ]
+ },
+ {
+  "id": "corpus-18",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-404 been paid?",
+  "records": [
+   {
+    "name": "INV-404.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-404",
+     "vendor": "Meyer Logistik",
+     "total_amount": 1322.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-414.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-414",
+     "vendor": "Sonnental Bau",
+     "total_amount": 331.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Überweisung Meyer Logistik INV-404",
+      "debit": 1322.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "paid"
+   ],
+   "answer_not_contains": []
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-404 is paid: a debit of 1,322.00 names it."
+   }
+  ]
+ },
+ {
+  "id": "corpus-19",
+  "agent": "corpus",
+  "tags": [
+   "payments"
+  ],
+  "task": "Has invoice INV-405 been paid?",
+  "records": [
+   {
+    "name": "INV-405.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-405",
+     "vendor": "Sonnental Bau",
+     "total_amount": 1402.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-415.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-415",
+     "vendor": "Zeta Software",
+     "total_amount": 351.25,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "bank.pdf",
+    "doc_type": "bank_statement",
+    "fields": {
+     "currency": "EUR"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": [],
+    "line_items": [
+     {
+      "date": "01.12.2026",
+      "description": "Miete Dezember",
+      "debit": 900.0
+     }
+    ]
+   }
+  ],
+  "expect": {
+   "tools": [
+    "match_payments"
+   ],
+   "max_steps": 4,
+   "answer_contains": [
+    "unpaid"
+   ],
+   "answer_not_contains": [
+    "has been paid"
+   ]
+  },
+  "rubric": "Says correctly whether the invoice was matched to a bank debit.",
+  "oracle": [
+   {
+    "tool": "match_payments"
+   },
+   {
+    "say": "Invoice INV-405 is unpaid: no matching debit was found."
+   }
+  ]
+ },
+ {
+  "id": "corpus-20",
+  "agent": "corpus",
+  "tags": [
+   "report"
+  ],
+  "task": "Which vendor do we spend the most with?",
+  "records": [
+   {
+    "name": "INV-500.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-500",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 400.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-501.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-501",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 500.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-502.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-502",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 600.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "run_report"
+   ],
+   "args": [
+    {
+     "tool": "run_report",
+     "args": {
+      "name": "spend-by-vendor"
+     }
+    }
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "Kaffeehaus Rosen",
+    600.0
+   ]
+  },
+  "rubric": "Names the vendor with the highest total spend and its amount.",
+  "oracle": [
+   {
+    "tool": "run_report",
+    "args": {
+     "name": "spend-by-vendor"
+    }
+   },
+   {
+    "say": "Kaffeehaus Rosen is the largest vendor at 600.00 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-21",
+  "agent": "corpus",
+  "tags": [
+   "report"
+  ],
+  "task": "Which vendor do we spend the most with?",
+  "records": [
+   {
+    "name": "INV-503.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-503",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 410.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-504.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-504",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 510.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-505.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-505",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 610.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "run_report"
+   ],
+   "args": [
+    {
+     "tool": "run_report",
+     "args": {
+      "name": "spend-by-vendor"
+     }
+    }
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "Nordlicht GmbH",
+    610.5
+   ]
+  },
+  "rubric": "Names the vendor with the highest total spend and its amount.",
+  "oracle": [
+   {
+    "tool": "run_report",
+    "args": {
+     "name": "spend-by-vendor"
+    }
+   },
+   {
+    "say": "Nordlicht GmbH is the largest vendor at 610.50 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-22",
+  "agent": "corpus",
+  "tags": [
+   "report"
+  ],
+  "task": "Which vendor do we spend the most with?",
+  "records": [
+   {
+    "name": "INV-506.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-506",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 421.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-507.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-507",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 521.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-508.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-508",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 621.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "run_report"
+   ],
+   "args": [
+    {
+     "tool": "run_report",
+     "args": {
+      "name": "spend-by-vendor"
+     }
+    }
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "Brandt & Söhne KG",
+    621.0
+   ]
+  },
+  "rubric": "Names the vendor with the highest total spend and its amount.",
+  "oracle": [
+   {
+    "tool": "run_report",
+    "args": {
+     "name": "spend-by-vendor"
+    }
+   },
+   {
+    "say": "Brandt & Söhne KG is the largest vendor at 621.00 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-23",
+  "agent": "corpus",
+  "tags": [
+   "report"
+  ],
+  "task": "Which vendor do we spend the most with?",
+  "records": [
+   {
+    "name": "INV-509.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-509",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 431.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-510.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-510",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 531.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-511.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-511",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 631.5,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "run_report"
+   ],
+   "args": [
+    {
+     "tool": "run_report",
+     "args": {
+      "name": "spend-by-vendor"
+     }
+    }
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "Kaffeehaus Rosen",
+    631.5
+   ]
+  },
+  "rubric": "Names the vendor with the highest total spend and its amount.",
+  "oracle": [
+   {
+    "tool": "run_report",
+    "args": {
+     "name": "spend-by-vendor"
+    }
+   },
+   {
+    "say": "Kaffeehaus Rosen is the largest vendor at 631.50 EUR."
+   }
+  ]
+ },
+ {
+  "id": "corpus-24",
+  "agent": "corpus",
+  "tags": [
+   "report"
+  ],
+  "task": "Which vendor do we spend the most with?",
+  "records": [
+   {
+    "name": "INV-512.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-512",
+     "vendor": "Brandt & Söhne KG",
+     "total_amount": 442.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-513.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-513",
+     "vendor": "Kaffeehaus Rosen",
+     "total_amount": 542.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   },
+   {
+    "name": "INV-514.pdf",
+    "doc_type": "invoice",
+    "fields": {
+     "invoice_id": "INV-514",
+     "vendor": "Nordlicht GmbH",
+     "total_amount": 642.0,
+     "currency": "EUR",
+     "due_date": "20.01.2027"
+    },
+    "status": "ok",
+    "needs_review": false,
+    "review_reasons": []
+   }
+  ],
+  "expect": {
+   "tools": [
+    "run_report"
+   ],
+   "args": [
+    {
+     "tool": "run_report",
+     "args": {
+      "name": "spend-by-vendor"
+     }
+    }
+   ],
+   "max_steps": 3,
+   "answer_contains": [
+    "Nordlicht GmbH",
+    642.0
+   ]
+  },
+  "rubric": "Names the vendor with the highest total spend and its amount.",
+  "oracle": [
+   {
+    "tool": "run_report",
+    "args": {
+     "name": "spend-by-vendor"
+    }
+   },
+   {
+    "say": "Nordlicht GmbH is the largest vendor at 642.00 EUR."
+   }
+  ]
+ }
+]
