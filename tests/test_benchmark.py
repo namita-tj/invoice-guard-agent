@@ -122,3 +122,19 @@ def test_missing_labels_explains_what_to_do(tmp_path):
 
     with pytest.raises(SystemExit, match="benchmark.label"):
         run_main(["--corpus", str(tmp_path)])
+
+
+def test_provenance_and_check_coverage_are_reported(result):
+    overall = result["overall"]
+    assert overall["provenance_coverage"] == 1.0
+    assert 0 < overall["check_coverage"] <= 1.0
+
+
+def test_preflight_refuses_to_run_without_ocr(monkeypatch):
+    import sys
+
+    from benchmark import run
+
+    monkeypatch.setitem(sys.modules, "pytesseract", None)  # import fails, like a machine without Tesseract
+    with pytest.raises(SystemExit, match="Tesseract"):
+        run.preflight(with_llm=False, vision=False, needs_ocr=True)

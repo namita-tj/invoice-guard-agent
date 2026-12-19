@@ -28,6 +28,9 @@ from typing import Any
 
 from extractors import engine
 from src import llm
+from src.logger import get_logger
+
+log = get_logger(__name__)
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 MIN_TEXT_CHARS = 40  # fewer printed characters than this means a scan or a photo
@@ -97,7 +100,9 @@ def ocr_text(png_pages: list[bytes]) -> str:
         from PIL import Image
 
         return "\n".join(pytesseract.image_to_string(Image.open(io.BytesIO(png))) for png in png_pages)
-    except Exception:
+    except Exception as exc:
+        log.warning("OCR failed (%s: %s); vision answers cannot be checked against the page",
+                    type(exc).__name__, str(exc)[:100])
         return ""
 
 

@@ -12,6 +12,7 @@ import csv
 import re
 from pathlib import Path
 
+from src.logger import get_logger
 from src.tables import (
     TABLE_EXTENSIONS,
     extract_tables,
@@ -20,6 +21,8 @@ from src.tables import (
     table_rag_available,
     text_from_ingest,
 )
+
+log = get_logger(__name__)
 
 
 def extract_text(file_obs: dict, max_chars: int = 2000, ascii_only: bool = True) -> str:
@@ -161,8 +164,21 @@ def _ocr_page(page) -> str:
         pix = page.get_pixmap()
         image = Image.open(io.BytesIO(pix.tobytes()))
         return pytesseract.image_to_string(image)
-    except Exception:
+    except Exception as exc:
+        _warn_ocr_once(exc)
         return ""
+
+
+_OCR_WARNED = False
+
+
+def _warn_ocr_once(exc: Exception) -> None:
+    """OCR failing used to look like an empty page; say so once instead of scoring 0 % in silence."""
+    global _OCR_WARNED
+    if not _OCR_WARNED:
+        _OCR_WARNED = True
+        log.warning("OCR failed (%s: %s). Pages without a text layer will be read as empty; "
+                    "install Tesseract and make sure it is on PATH.", type(exc).__name__, str(exc)[:100])
 
 
 def _extract_docx(path: Path, max_chars: int) -> str:
