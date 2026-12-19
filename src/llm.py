@@ -2,11 +2,13 @@
 llm.py — One place that decides which language model the classifier and the agents use.
 
 Local by default: Ollama on this machine, so document contents never leave it. A hosted
-provider (Anthropic, OpenAI or Google) is used only when you ask for one::
+provider is used only when you ask for one. Groq, OpenRouter (``:free`` models) and Google
+AI Studio have free tiers; Anthropic and OpenAI are paid::
 
-    python main.py --path ~/Downloads --provider anthropic            # Claude Opus 5.5
-    python main.py --path ~/Downloads --provider openai --model <name>
-    IDP_LLM_PROVIDER=anthropic IDP_LLM_MODEL=claude-haiku-5-5 python main.py ...
+    python main.py --path ~/Downloads --provider groq                 # free tier, gpt-oss-120b
+    python main.py --path ~/Downloads --provider openrouter           # a free model
+    python main.py --path ~/Downloads --provider google --model <gemini model>
+    python main.py --path ~/Downloads --provider anthropic            # paid, Claude Opus 5.5
 
 Privacy rule, enforced by the callers: with a hosted provider, documents flagged as
 sensitive (bank statements, payslips, IBAN/passport/SSN-like content) are not sent to it
@@ -25,20 +27,34 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-PROVIDERS = ("ollama", "anthropic", "openai", "google")
+PROVIDERS = ("ollama", "groq", "openrouter", "google", "anthropic", "openai")
 LOCAL_PROVIDERS = ("ollama",)
 
 # Used when no model is named. Hosted providers without an entry need --model.
+# Free-tier models change often; check the provider's model list if one disappears.
 DEFAULT_MODELS = {
     "ollama": "llama3.2",
+    "groq": "openai/gpt-oss-120b",
+    "openrouter": "openai/gpt-oss-120b:free",
     "anthropic": "claude-opus-5-5",
 }
 
 # Where each provider reads its key from (the provider's own SDK convention).
 API_KEY_VARS = {
+    "groq": "GROQ_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "google": "GOOGLE_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
-    "google": "GOOGLE_API_KEY",
+}
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
+# Free tiers whose terms let the provider use prompts to improve its products. A warning is
+# printed when they are used; keep real documents away from them (synthetic data is fine).
+TRAINS_ON_FREE_TIER = {
+    "google": "Google AI Studio's free tier may use prompts and responses to improve Google's products "
+              "(not in the EEA, Switzerland or the UK); human reviewers may read them.",
 }
 
 # US$ per million input / output tokens, for the cost estimate in the call log.
@@ -151,8 +167,8 @@ def chat_model(settings: LLMSettings | None = None, *, json_mode: bool = False, 
         return ChatOllama(model=name, base_url=settings.ollama_url, temperature=temperature,
                           client_kwargs={"timeout": timeout}, **kwargs)
     validate(settings)
-    # Hosted models get no temperature: current Claude models reject it, and the pipeline's
-    # checks, not sampling settings, decide whether an answer is accepted.
+    # Claude, OpenAI and Gemini models keep their own temperature (current Claude models reject
+    # one); the pipeline's checks, not sampling settings, decide whether an answer is accepted.
     if settings.provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 
@@ -162,6 +178,16 @@ def chat_model(settings: LLMSettings | None = None, *, json_mode: bool = False, 
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(model=name, timeout=timeout, max_retries=MAX_RETRIES)
+    if settings.provider == "groq":
+        from langchain_groq import ChatGroq
+
+        return ChatGroq(model=name, timeout=timeout, max_retries=MAX_RETRIES, temperature=temperature)
+    if settings.provider == "openrouter":
+        from langchain_openai import ChatOpenAI
+        from pydantic import SecretStr
+
+        return ChatOpenAI(model=name, base_url=OPENROUTER_URL, api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
+                          timeout=timeout, max_retries=MAX_RETRIES, temperature=temperature)
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     return ChatGoogleGenerativeAI(model=name, timeout=timeout, max_retries=MAX_RETRIES)
@@ -170,18 +196,20 @@ def chat_model(settings: LLMSettings | None = None, *, json_mode: bool = False, 
 def structured_model(schema: type, settings: LLMSettings | None = None, timeout: float = REQUEST_TIMEOUT_S):
     """A runnable that returns ``{"raw": AIMessage, "parsed": schema instance, "parsing_error": ...}``.
 
-    Hosted providers use their native JSON-schema mode (no forced tool call, which current
-    Claude models refuse); Ollama uses its JSON format with the same schema.
+    Anthropic, OpenAI, Google and Ollama use their native JSON-schema mode (no forced tool
+    call, which current Claude models refuse). Groq and OpenRouter serve many open models,
+    not all with JSON-schema support, so they use tool calling, which these models share.
     """
     settings = settings or current()
     model = chat_model(settings, json_mode=False, temperature=0.1, timeout=timeout)
-    return model.with_structured_output(schema, method="json_schema", include_raw=True)
+    method = "function_calling" if settings.provider in ("groq", "openrouter") else "json_schema"
+    return model.with_structured_output(schema, method=method, include_raw=True)
 
 
 # ── usage log ──────────────────────────────────────────────────────────────────
 
 def price_per_mtok(model: str, provider: str) -> tuple[float, float] | None:
-    if provider in LOCAL_PROVIDERS:
+    if provider in LOCAL_PROVIDERS or (provider == "openrouter" and model.endswith(":free")):
         return (0.0, 0.0)
     custom = os.environ.get("IDP_LLM_PRICE")
     if custom:

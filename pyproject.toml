@@ -24,11 +24,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Hosted model providers (optional; the default model is local Ollama)
+# Hosted model providers (optional; the default model is local Ollama).
+# Free tiers: groq, openrouter, google. Paid: anthropic, openai.
+groq = ["langchain-groq>=1.0"]
+openrouter = ["langchain-openai>=1.0"]
+google = ["langchain-google-genai>=4.0"]
 anthropic = ["langchain-anthropic>=1.0"]
 openai = ["langchain-openai>=1.0"]
-google = ["langchain-google-genai>=4.0"]
-hosted = ["local-idp-agent[anthropic,openai,google]"]
+free = ["local-idp-agent[groq,openrouter,google]"]
+hosted = ["local-idp-agent[free,anthropic,openai]"]
 dev = [
     "local-idp-agent[hosted]",
     "pytest==8.3.5",

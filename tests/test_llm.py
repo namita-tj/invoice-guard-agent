@@ -49,6 +49,11 @@ def test_anthropic_has_a_default_model(monkeypatch):
     assert hosted(monkeypatch).model_name == "claude-opus-5-5"
 
 
+def test_free_providers_have_default_models(monkeypatch):
+    assert hosted(monkeypatch, "groq").label() == "groq:openai/gpt-oss-120b"
+    assert hosted(monkeypatch, "openrouter").label() == "openrouter:openai/gpt-oss-120b:free"
+
+
 def test_openai_and_google_need_a_model_name(monkeypatch):
     for provider in ("openai", "google"):
         monkeypatch.setenv(llm.API_KEY_VARS[provider], "test-key")
@@ -125,6 +130,8 @@ def test_corpus_and_action_agents_need_permission_on_hosted_model(monkeypatch, c
 # ── building models ────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("provider, model, module, cls", [
+    ("groq", None, "langchain_groq", "ChatGroq"),
+    ("openrouter", None, "langchain_openai", "ChatOpenAI"),
     ("anthropic", None, "langchain_anthropic", "ChatAnthropic"),
     ("openai", "some-openai-model", "langchain_openai", "ChatOpenAI"),
     ("google", "some-gemini-model", "langchain_google_genai", "ChatGoogleGenerativeAI"),
@@ -134,8 +141,37 @@ def test_chat_model_builds_the_providers_class(monkeypatch, provider, model, mod
     settings = hosted(monkeypatch, provider, model)
     chat = llm.chat_model(settings)
     assert type(chat).__name__ == cls
-    assert getattr(chat, "temperature", None) in (None, 0.7)  # hosted models keep their own default
+    if provider in ("anthropic", "openai", "google"):
+        assert getattr(chat, "temperature", None) in (None, 0.7)  # these keep their own default
     llm.structured_model(classifier.ClassificationOutput, settings)  # native JSON-schema mode is available
+
+
+def test_openrouter_goes_to_openrouter(monkeypatch):
+    pytest.importorskip("langchain_openai")
+    chat = llm.chat_model(hosted(monkeypatch, "openrouter"))
+    assert chat.openai_api_base == "https://openrouter.ai/api/v1"
+
+
+def test_open_model_hosts_use_tool_calling_for_structured_output(monkeypatch):
+    pytest.importorskip("langchain_groq")
+    seen = {}
+
+    class Recorder:
+        def with_structured_output(self, schema, method, include_raw):
+            seen["method"] = method
+
+    monkeypatch.setattr(llm, "chat_model", lambda *a, **k: Recorder())
+    llm.structured_model(classifier.ClassificationOutput, hosted(monkeypatch, "groq"))
+    assert seen["method"] == "function_calling"
+    llm.structured_model(classifier.ClassificationOutput, hosted(monkeypatch, "anthropic"))
+    assert seen["method"] == "json_schema"
+
+
+def test_free_tier_that_trains_on_data_prints_a_warning(monkeypatch, capsys):
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    monkeypatch.setattr(app, "run_report", lambda *a, **k: 0)
+    assert app.main(["--provider", "google", "--model", "gemini-x", "--review"]) == 0
+    assert "improve Google's products" in capsys.readouterr().out
 
 
 def test_chat_model_for_ollama():
@@ -155,6 +191,7 @@ def test_cost_from_list_prices(monkeypatch):
     assert llm.cost_usd(1_000_000, 100_000, "claude-opus-5-5", "anthropic") == 6.0
     assert llm.cost_usd(5000, 500, "llama3.2", "ollama") == 0.0
     assert llm.cost_usd(5000, 500, "unknown-model", "openai") is None
+    assert llm.cost_usd(5000, 500, "openai/gpt-oss-120b:free", "openrouter") == 0.0
     monkeypatch.setenv("IDP_LLM_PRICE", "1.5,6")
     assert llm.cost_usd(1_000_000, 1_000_000, "unknown-model", "openai") == 7.5
 
