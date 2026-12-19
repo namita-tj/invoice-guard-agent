@@ -6,6 +6,7 @@ or the DESKTOP_PATH module-level variable.
 """
 
 from pathlib import Path
+
 from src.logger import get_logger
 
 log = get_logger(__name__)

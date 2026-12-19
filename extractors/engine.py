@@ -21,10 +21,11 @@ arithmetic needs a new check function.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from extractors.invoice import _parse_amount, extract_currency
 from src.tables import provenance
@@ -35,7 +36,7 @@ SCHEMA_DIR = Path(__file__).parent / "schemas"
 CONFIDENCE = {"table": 0.95, "table-rag": 0.85, "derived": 0.8, "regex": 0.7, "llm": 0.6, "human": 1.0}
 REVIEW_CONFIDENCE = 0.65
 
-AskFn = Callable[[str, str], Optional[dict]]
+AskFn = Callable[[str, str], dict | None]
 
 
 # ── value parsing ──────────────────────────────────────────────────────────────
@@ -43,7 +44,7 @@ AskFn = Callable[[str, str], Optional[dict]]
 _NUMBER_TOKEN = re.compile(r"\(?[-−]?\s?\d[\d.,' ]*\d\)?|\(?[-−]?\d\)?")
 
 
-def parse_money(cell: Any) -> Optional[float]:
+def parse_money(cell: Any) -> float | None:
     """'1.428,00 €' -> 1428.0, 'EUR 1,428.00' -> 1428.0, '(50.00)' -> -50.0; None for '19%' or dates."""
     if cell is None:
         return None
@@ -64,7 +65,7 @@ def parse_money(cell: Any) -> Optional[float]:
     return round(-value if negative else value, 2)
 
 
-def parse_percent(text: Any) -> Optional[float]:
+def parse_percent(text: Any) -> float | None:
     match = re.search(r"(\d{1,2}(?:[.,]\d+)?)\s*%", str(text or ""))
     if not match:
         return None
@@ -206,6 +207,14 @@ def load_schemas() -> dict[str, DocSchema]:
 
 def get_schema(doc_type: str) -> DocSchema | None:
     return load_schemas().get(str(doc_type or "").strip().casefold())
+
+
+def require_schema(doc_type: str) -> DocSchema:
+    """The schema of a document type that must exist (a record's own type, or a built-in one)."""
+    schema = get_schema(doc_type)
+    if schema is None:
+        raise KeyError(f"no schema for document type {doc_type!r}")
+    return schema
 
 
 def supported_types() -> list[str]:

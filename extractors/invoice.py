@@ -6,7 +6,6 @@ missing fields, but the public result is always validated through Pydantic.
 """
 
 import re
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -14,12 +13,12 @@ from pydantic import BaseModel, Field
 class InvoiceOutput(BaseModel):
     """Validated structured invoice fields returned by invoice extraction."""
 
-    vendor: Optional[str] = None
-    invoice_id: Optional[str] = None
-    total_amount: Optional[float] = Field(default=None, ge=0)
-    vat_rate: Optional[float] = Field(default=None, ge=0, le=1)
-    due_date: Optional[str] = None
-    currency: Optional[str] = None
+    vendor: str | None = None
+    invoice_id: str | None = None
+    total_amount: float | None = Field(default=None, ge=0)
+    vat_rate: float | None = Field(default=None, ge=0, le=1)
+    due_date: str | None = None
+    currency: str | None = None
 
 
 def _clean(text: str) -> str:
@@ -37,7 +36,7 @@ def _clean(text: str) -> str:
     return text.strip()
 
 
-def _first_match(patterns: list[str], text: str, flags: int = 0) -> Optional[str]:
+def _first_match(patterns: list[str], text: str, flags: int = 0) -> str | None:
     for pattern in patterns:
         match = re.search(pattern, text, flags)
         if match:
@@ -45,7 +44,7 @@ def _first_match(patterns: list[str], text: str, flags: int = 0) -> Optional[str
     return None
 
 
-def _parse_amount(value: str) -> Optional[float]:
+def _parse_amount(value: str) -> float | None:
     if not value:
         return None
 
@@ -75,7 +74,7 @@ _VENDOR_STOP = (r"(?=\n|\s{2,}|\d|\s\||Invoice|Rechnung|Total|VAT|Due|F[äa]llig
                 r"|\bItem\b|\bPos\b|$)")
 
 
-def extract_vendor(text: str) -> Optional[str]:
+def extract_vendor(text: str) -> str | None:
     name = r"(?!(?:IBAN|BIC|Date|Datum)\b)([A-Za-zÄÖÜäöüß][\w &.,]+?)"  # a header row is not a name
     patterns = [
         r"[Vv]endor[:\-\s]+" + name + _VENDOR_STOP,
@@ -91,7 +90,7 @@ def extract_vendor(text: str) -> Optional[str]:
 _ID = r"([A-Z0-9][\w\-/]*\d[\w\-/]*)"  # an invoice number contains at least one digit
 
 
-def extract_invoice_id(text: str) -> Optional[str]:
+def extract_invoice_id(text: str) -> str | None:
     patterns = [
         r"\b(INV[-\s]?\d{3,}(?:[-/][A-Z0-9]+)*)\b",
         r"[Ii]nvoice\s+[Nn]o\.?(?:\s*[:\-])?\s*" + _ID,
@@ -103,7 +102,7 @@ def extract_invoice_id(text: str) -> Optional[str]:
     return _first_match(patterns, text, re.IGNORECASE)
 
 
-def extract_total_amount(text: str) -> Optional[float]:
+def extract_total_amount(text: str) -> float | None:
     label_patterns = [
         r"\b(?:Total\s+Due|Grand\s+Total|Amount\s+Due|Total\s+Amount|Total)\b[:\-\s]+[€$£]?\s*([\d.,]+)",
         r"\b(?:Gesamtbetrag|Rechnungsbetrag|Endbetrag|Zu\s+zahlen)\b[:\-\s]+[€$£]?\s*([\d.,]+)",
@@ -116,14 +115,14 @@ def extract_total_amount(text: str) -> Optional[float]:
     return None
 
 
-def extract_vat_rate(text: str) -> Optional[float]:
+def extract_vat_rate(text: str) -> float | None:
     match = re.search(r"VAT\s*[:\-]{0,2}\s*(\d{1,2})\s*%", text, re.IGNORECASE)
     if match:
         return round(float(match.group(1)) / 100, 4)
     return None
 
 
-def extract_due_date(text: str) -> Optional[str]:
+def extract_due_date(text: str) -> str | None:
     """Extract a due/payable date in a numeric date format."""
     date = r"(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})"
     patterns = [
@@ -136,7 +135,7 @@ def extract_due_date(text: str) -> Optional[str]:
     return _first_match(patterns, text, re.IGNORECASE)
 
 
-def extract_currency(text: str) -> Optional[str]:
+def extract_currency(text: str) -> str | None:
     if "€" in text:
         return "EUR"
     if "$" in text:

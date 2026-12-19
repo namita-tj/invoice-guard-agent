@@ -11,7 +11,7 @@ Both live next to ``moves.log``, so tests that redirect the audit log redirect t
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -22,7 +22,7 @@ def log_dir() -> Path:
 
 
 def _append(name: str, entry: dict) -> dict:
-    record = {"timestamp": datetime.now(timezone.utc).isoformat(), **entry}
+    record = {"timestamp": datetime.now(UTC).isoformat(), **entry}
     path = log_dir() / name
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as handle:

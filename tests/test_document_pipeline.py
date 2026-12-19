@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-import main
 from src import reports
+from src.cli import extraction, pipeline
 from src.idp_store import load_extractions, pending_reviews
 
 ROWS = [["Date", "Description", "Debit", "Credit", "Balance"],
@@ -25,7 +25,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr("src.memory.MEMORY_FILE", tmp_path / "memory.json")
     monkeypatch.setattr("src.classifier._call_llm", lambda _: None)
     indexed = []
-    monkeypatch.setattr(main, "index_document", lambda path, db: indexed.append(str(path)) or {
+    monkeypatch.setattr(pipeline, "index_document", lambda path, db: indexed.append(str(path)) or {
         "status": "added", "doc_id": "x", "path": str(path), "db": db, "tables": 1, "rows": 1})
     return {"desktop": desktop, "tmp": tmp_path, "indexed": indexed, "monkeypatch": monkeypatch}
 
@@ -33,8 +33,8 @@ def env(tmp_path, monkeypatch):
 def _run(env, files, **kwargs):
     observations = [{"name": f.name, "path": str(f), "extension": f.suffix, "size_bytes": f.stat().st_size}
                     for f in files]
-    env["monkeypatch"].setattr(main, "observe_desktop", lambda path=None: [dict(o) for o in observations])
-    main.run_agent(**kwargs)
+    env["monkeypatch"].setattr(pipeline, "observe_desktop", lambda path=None: [dict(o) for o in observations])
+    pipeline.run_agent(**kwargs)
 
 
 def _csv(path, rows):
@@ -94,4 +94,4 @@ def test_documents_report_covers_every_type(env):
     ({"entities": {"document_type": "unknown"}}, None),
 ])
 def test_document_type_mapping(classification, expected):
-    assert main.document_type(classification) == expected
+    assert extraction.document_type(classification) == expected

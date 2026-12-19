@@ -1,9 +1,10 @@
 """Tests for classifier.py."""
 
-import pytest
 from unittest.mock import patch
 
-from src.classifier import classify_file, _rule_based_classify, VALID_CATEGORIES
+import pytest
+
+from src.classifier import VALID_CATEGORIES, _rule_based_classify, classify_file
 from src.memory import save_correction
 
 

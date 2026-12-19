@@ -3,6 +3,7 @@
 import pytest
 
 from extractors.invoice_tables import (
+    LineItem,
     apply_corrections,
     build_invoice_record,
     extract_from_tables,
@@ -10,7 +11,6 @@ from extractors.invoice_tables import (
     parse_money,
     parse_percent,
     reconcile,
-    LineItem,
 )
 from src.tables import tables_from_ingest
 from tests.helpers.fake_tablerag import invoice_ingest
@@ -25,7 +25,7 @@ def tables(total="1,428.00"):
 
 def table(headers, rows, table_id="d:t1"):
     return {"table_id": table_id, "title": "", "context": "", "headers": headers, "pages": [1], "source": "csv",
-            "rows": [{"row_id": f"{table_id}:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r))}
+            "rows": [{"row_id": f"{table_id}:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r, strict=False))}
                      for i, r in enumerate(rows, 1)]}
 
 

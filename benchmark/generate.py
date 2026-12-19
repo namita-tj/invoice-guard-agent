@@ -337,7 +337,7 @@ def make_payslip(rng: random.Random, index: int, lang: str, fmt: str, error: str
     bonus = round(rng.uniform(100, 900), 2) if rng.random() < 0.4 else None
     gross = round(base + (bonus or 0), 2)
     shares = [rng.uniform(0.12, 0.22), 0.081, 0.093, 0.013, 0.017]
-    deductions = [(name, round(gross * share, 2)) for name, share in zip(L["items"], shares)]
+    deductions = [(name, round(gross * share, 2)) for name, share in zip(L["items"], shares, strict=False)]
     total_ded = round(sum(d for _, d in deductions), 2)
     net = round(gross - total_ded, 2)
     printed_net = round(net + rng.choice([25, 50, 120]), 2) if error == "wrong_net" else net

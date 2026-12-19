@@ -28,10 +28,11 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 AGENTS_DIR = Path(__file__).resolve().parents[2] / "agents"
 DEFAULT_MODEL = os.environ.get("IDP_AGENT_MODEL", "llama3.2")
@@ -197,7 +198,7 @@ def _log(entry: dict) -> None:
         path = log_dir() / "agents.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps({"timestamp": datetime.now(timezone.utc).isoformat(), **entry},
+            handle.write(json.dumps({"timestamp": datetime.now(UTC).isoformat(), **entry},
                                     ensure_ascii=False, default=str) + "\n")
     except Exception:
         pass

@@ -68,7 +68,7 @@ def invoice_ingest(doc_id: str = "invoice", total: str = "1,428.00", iban: str |
         ["Total Due", "", "", total],
     ]
     items = StoredTable(f"{doc_id}:t2", doc_id, "", "", headers, [
-        StoredRow(f"{doc_id}:t2:r{i}", f"{doc_id}:t2", dict(zip(headers, row)), 1, row[0])
+        StoredRow(f"{doc_id}:t2:r{i}", f"{doc_id}:t2", dict(zip(headers, row, strict=False)), 1, row[0])
         for i, row in enumerate(data, start=1)
     ], [1])
     chunks = [

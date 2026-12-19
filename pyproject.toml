@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-idp-agent"
+version = "0.9.0"
+description = "Local intelligent document processing: classify, extract, verify and file documents, with permissioned agents on a local LLM"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "langchain-core>=0.3.0",
+    "langchain-ollama>=0.2.0",
+    "pymupdf",
+    "python-docx",
+    "openpyxl",
+    "pytesseract",
+    # Table-aware PDF ingestion, indexing and table-grounded answers.
+    # Pinned to a commit so CI results are reproducible; bump deliberately.
+    "tablerag @ git+https://github.com/namita-tj/table-rag.git@1f3dca44a6d9286fefadb0ae4e891483d2dff18e",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.5",
+    "pytest-cov==6.1.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML",
+    "pre-commit>=4.0",
+]
+
+[project.scripts]
+idp = "src.cli.app:main"
+
+[tool.setuptools.packages.find]
+include = ["src*", "extractors*", "benchmark*"]
+
+[tool.setuptools.package-data]
+extractors = ["schemas/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["docs/demo", "docs/diagrams"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines are left to the formatter's judgement; a few tables and messages are wider
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "extractors", "benchmark", "tests"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = true
+explicit_package_bases = true
+follow_imports = "silent"  # report only the files listed below
+# Type-checked so far: the CLI. Widen this list as the rest of the code is annotated.
+files = ["src/cli"]

@@ -17,13 +17,12 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-from datetime import datetime, timezone
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Optional
 
 from src.idp_store import log_dir
 from src.tables import ingest_pdf
-
 
 DEFAULT_DB = Path("table-rag-index.db")
 DEFAULT_COMMAND = os.environ.get("TABLE_RAG_COMMAND", "tablerag")
@@ -45,7 +44,7 @@ def _run(command: list[str], timeout: int = 300) -> subprocess.CompletedProcess:
         raise TableRagError("table-rag timed out") from exc
 
 
-def index_pdfs(paths: list[Path | str], db: Path | str = DEFAULT_DB,
+def index_pdfs(paths: Sequence[Path | str], db: Path | str = DEFAULT_DB,
                command: str = DEFAULT_COMMAND, embed_model: str | None = None) -> dict:
     """Index one or more PDFs/folders through table-rag."""
     db_path = Path(db)
@@ -206,13 +205,13 @@ def ask_pdf(question: str, pdf: Path | str, db: Path | str = DEFAULT_DB,
     return ask_tables(question, pdf=pdf, db=db, command=command)
 
 
-def write_table_rag_audit(entry: dict, log_path: Optional[Path | str] = None) -> None:
+def write_table_rag_audit(entry: dict, log_path: Path | str | None = None) -> None:
     """Append one table-rag operation to a JSON Lines audit log (next to moves.log)."""
     path = Path(log_path) if log_path is not None else log_dir() / "table-rag.log"
     path.parent.mkdir(parents=True, exist_ok=True)
 
     record = dict(entry)
-    record.setdefault("timestamp", datetime.now(timezone.utc).isoformat())
+    record.setdefault("timestamp", datetime.now(UTC).isoformat())
     with open(path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 

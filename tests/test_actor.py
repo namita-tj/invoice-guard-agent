@@ -15,11 +15,11 @@ Pass criteria:
 """
 
 import json
+from unittest.mock import patch
 
 import pytest
-from unittest.mock import patch
-from src.actor import act, summarise_actions, undo_last_run
 
+from src.actor import act, summarise_actions, undo_last_run
 
 # ── Fixtures ───────────────────────────────────────────────────────────────────
 

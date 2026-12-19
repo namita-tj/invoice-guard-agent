@@ -168,7 +168,7 @@ def _grid_to_table(grid: list[list[Any]], doc_id: str, index: int, source: str, 
             "row_id": f"{table_id}:r{r_index}",
             "page": 1,
             "label": next((value for value in values if value), ""),
-            "cells": dict(zip(headers, values)),
+            "cells": dict(zip(headers, values, strict=False)),
         })
     return {
         "table_id": table_id,
@@ -201,7 +201,7 @@ def _xlsx_tables(path: Path) -> list[dict]:
     try:
         out = []
         for index, sheet in enumerate(workbook.worksheets, start=1):
-            grid = [list(row) for _, row in zip(range(MAX_ROWS_PER_TABLE + 1), sheet.iter_rows(values_only=True))]
+            grid = [list(row) for _, row in zip(range(MAX_ROWS_PER_TABLE + 1), sheet.iter_rows(values_only=True), strict=False)]
             converted = _grid_to_table(grid, path.stem, index, "xlsx", title=sheet.title)
             if converted:
                 out.append(converted)
@@ -212,7 +212,7 @@ def _xlsx_tables(path: Path) -> list[dict]:
 
 def _csv_tables(path: Path) -> list[dict]:
     with path.open("r", encoding="utf-8-sig", errors="replace", newline="") as handle:
-        grid = [row for _, row in zip(range(MAX_ROWS_PER_TABLE + 1), csv.reader(handle))]
+        grid = [row for _, row in zip(range(MAX_ROWS_PER_TABLE + 1), csv.reader(handle), strict=False)]
     converted = _grid_to_table(grid, path.stem, 1, "csv")
     return [converted] if converted else []
 

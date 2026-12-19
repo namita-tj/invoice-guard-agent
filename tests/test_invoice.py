@@ -101,7 +101,7 @@ def test_invoice_malformed_numbers():
 def test_invoice_pydantic_rejects_bad_values():
     try:
         InvoiceOutput(total_amount=-1, vat_rate=1.5)
-        assert False, "Invalid invoice values should be rejected"
+        raise AssertionError("Invalid invoice values should be rejected")
     except ValidationError:
         pass
 
