@@ -1,8 +1,9 @@
 """Extraction steps for one document: type, fields, duplicates and vendor memory."""
 
-from extractors import engine
+from extractors import engine, vision
 from extractors.invoice import InvoiceOutput, extract_invoice_fields
-from extractors.invoice_tables import build_invoice_record
+from extractors.invoice_tables import _invoice_shape, build_invoice_record
+from src import llm
 from src.duplicates import file_sha256, find_duplicates
 from src.extractor import extract_full_text, extract_text
 from src.idp_memory import Memory
@@ -140,3 +141,50 @@ def attach_invoice_fields(file_obs: dict, classification: dict, ask_fn=None) -> 
     classification["invoice_extraction"] = record
     classification["invoice_fields"] = merge_invoice_fields(regex_fields, record["fields"])
 
+
+
+def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> None:
+    """Read a photo, scan or borderless document with the vision model, then ground and check it.
+
+    Runs only for documents ``vision.route`` sends here. The result replaces an existing
+    record only when that record needs review and the vision record is at least as confident.
+    """
+    path = file_obs.get("path")
+    if not path:
+        return
+    existing = record_of(classification)
+    reason = vision.route(file_obs, extract_full_text(file_obs), extract_tables(path), existing)
+    if not reason:
+        return
+    settings = llm.current().for_vision()
+    if model is None and not settings.may_send(bool(classification.get("is_sensitive"))):
+        print(f"    🔒 Vision skipped: sensitive document, not sent to {settings.provider} "
+              "(use --allow-cloud-sensitive to allow)")
+        return
+    doc_type = document_type(classification)
+    try:
+        result = vision.read_document(path, doc_type, grounding_text=extract_full_text(file_obs), model=model,
+                                      settings=settings, document=file_obs.get("name"))
+    except vision.VisionError as exc:
+        print(f"    👁  Vision model skipped ({str(exc)[:100]})")
+        return
+    classification["vision"] = {"reason": reason, "model": settings.label(), "doc_type": result.doc_type}
+    schema = engine.get_schema(result.doc_type) if result.doc_type else None
+    if schema is None:
+        return
+    record = vision.build_record(schema, result)
+    if existing and not (existing.get("needs_review") and record["confidence"] >= existing.get("confidence", 0)):
+        return
+    for key in ("invoice_extraction", "document_extraction"):
+        classification.pop(key, None)
+    if schema.doc_type == "invoice":
+        classification["invoice_extraction"] = _invoice_shape(record)
+        classification["invoice_fields"] = merge_invoice_fields(extract_invoice_fields(""), record["fields"])
+    else:
+        classification["document_extraction"] = record
+    if schema.sensitive:
+        classification["is_sensitive"] = True
+    if classification.get("category") in ("Images", "Unknown", None) or not classification.get("subcategory"):
+        classification.update(category="Documents", subcategory=schema.doc_type,
+                              confidence=max(classification.get("confidence", 0), record["confidence"]),
+                              reasoning=f"read by vision model ({reason})")

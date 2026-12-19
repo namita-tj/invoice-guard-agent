@@ -41,6 +41,18 @@ DEFAULT_MODELS = {
     "anthropic": "claude-opus-5-5",
 }
 
+# Vision-language models for scanned or photographed documents (--vision). Local default is
+# qwen2.5vl on Ollama (`ollama pull qwen2.5vl`; llama3.2-vision also works). Gemini Flash has
+# a free tier. Names change often: pass --vision-model if one disappears.
+DEFAULT_VISION_MODELS = {
+    "ollama": "qwen2.5vl",
+    "google": "gemini-2.5-flash",
+    "groq": "meta-llama/llama-4-scout-17b-16e-instruct",
+    "openrouter": "google/gemma-3-27b-it:free",
+    "anthropic": "claude-haiku-5-5",
+    "openai": "gpt-4.1-mini",
+}
+
 # Where each provider reads its key from (the provider's own SDK convention).
 API_KEY_VARS = {
     "groq": "GROQ_API_KEY",
@@ -81,6 +93,8 @@ class LLMSettings:
     model: str | None = None
     ollama_url: str = "http://localhost:11434"
     allow_cloud_sensitive: bool = False
+    vision_provider: str | None = None  # default: the same provider as the text model
+    vision_model: str | None = None
 
     @property
     def is_local(self) -> bool:
@@ -102,6 +116,12 @@ class LLMSettings:
     def label(self) -> str:
         return f"{self.provider}:{self.model_name}"
 
+    def for_vision(self) -> LLMSettings:
+        """Settings for the vision model: its own provider/model if set, else the provider's default VLM."""
+        provider = self.vision_provider or self.provider
+        model = self.vision_model or DEFAULT_VISION_MODELS.get(provider)
+        return replace(self, provider=provider, model=model, vision_provider=None, vision_model=None)
+
 
 def _env_flag(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in {"1", "true", "yes"}
@@ -115,6 +135,8 @@ def settings_from_env() -> LLMSettings:
         model=os.environ.get("IDP_LLM_MODEL") or None,
         ollama_url=os.environ.get("OLLAMA_URL", "http://localhost:11434"),
         allow_cloud_sensitive=_env_flag("IDP_ALLOW_CLOUD_SENSITIVE"),
+        vision_provider=(os.environ.get("IDP_VISION_PROVIDER") or "").strip().lower() or None,
+        vision_model=os.environ.get("IDP_VISION_MODEL") or None,
     )
 
 
@@ -127,7 +149,8 @@ def current() -> LLMSettings:
 
 
 def configure(provider: str | None = None, model: str | None = None,
-              allow_cloud_sensitive: bool | None = None) -> LLMSettings:
+              allow_cloud_sensitive: bool | None = None, vision_provider: str | None = None,
+              vision_model: str | None = None) -> LLMSettings:
     """Set this run's provider and model (from the command line); unset values keep the environment's."""
     global _settings
     base = settings_from_env()
@@ -136,6 +159,8 @@ def configure(provider: str | None = None, model: str | None = None,
         provider=(provider or base.provider).strip().lower(),
         model=model if model is not None else base.model,
         allow_cloud_sensitive=base.allow_cloud_sensitive if allow_cloud_sensitive is None else allow_cloud_sensitive,
+        vision_provider=vision_provider.strip().lower() if vision_provider else base.vision_provider,
+        vision_model=vision_model or base.vision_model,
     )
     validate(settings)
     _settings = settings

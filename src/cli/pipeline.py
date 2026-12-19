@@ -13,6 +13,7 @@ from src.cli.extraction import (
     attach_document_fields,
     attach_duplicates,
     attach_invoice_fields,
+    attach_vision_fields,
     document_type,
     learn,
 )
@@ -55,7 +56,7 @@ def _run_agents(file_obs: dict, classification: dict, model=None) -> bool:
 
 
 def _analyse(file_obs: dict, memory: Memory, run_id: str, use_agents: bool, agent_model, table_rag_db: str,
-             table_rag_reader: str | None, index_sensitive: bool) -> tuple[dict, bool]:
+             table_rag_reader: str | None, index_sensitive: bool, use_vision: bool = False) -> tuple[dict, bool]:
     """Classify, extract and (optionally) run agents on one document: one Langfuse trace when tracing is on."""
     with tracing.document_trace(file_obs, run_id, llm.current().label()):
         with tracing.span("classify"):
@@ -64,6 +65,8 @@ def _analyse(file_obs: dict, memory: Memory, run_id: str, use_agents: bool, agen
         with tracing.span("extract"):
             attach_invoice_fields(file_obs, result, ask_fn=ask_fn)
             attach_document_fields(file_obs, result, ask_fn=ask_fn)
+            if use_vision:
+                attach_vision_fields(file_obs, result)
         attach_duplicates(file_obs, result)
         apply_memory(result, memory)
         if use_agents:
@@ -83,6 +86,7 @@ def run_agent(
     index_sensitive: bool = False,
     table_rag_reader: str | None = None,
     use_agents: bool = False,
+    use_vision: bool = False,
     agent_model=None,
 ) -> None:
 
@@ -117,7 +121,7 @@ def run_agent(
 
     for file_obs in observations:
         result, use_agents = _analyse(file_obs, memory, run_id, use_agents, agent_model,
-                                      table_rag_db, table_rag_reader, index_sensitive)
+                                      table_rag_db, table_rag_reader, index_sensitive, use_vision)
         category = result["category"]
         confidence = result["confidence"]
         method = result["method"]
