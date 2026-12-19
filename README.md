@@ -261,6 +261,7 @@ Default categories: Documents, Images, Code, Archives, Installers, Videos, Audio
 | `extractors/schemas/*.yaml` | One file per document type |
 | `extractors/invoice.py` | Regex invoice fields from text (OCR-tolerant, EN/DE, EU and US number formats) |
 | `extractors/invoice_tables.py` | Invoices on the engine, in the record shape used by the audit log and reports |
+| `src/llm.py` | Which model is used (Ollama, Anthropic, OpenAI, Google), the cloud privacy rule, token/latency/cost log |
 | `src/memory.py` | Learned corrections and custom categories |
 | `src/actor.py` | Files documents, handles collisions, writes the audit log, supports undo |
 | `src/table_rag.py` | table-rag adapter: in-process indexing after moves, CLI for questions |
@@ -298,6 +299,18 @@ This includes table-rag, pinned to a tested commit. OCR also needs the [Tesserac
 ollama pull llama3.2
 ```
 
+**Or a hosted model** (Anthropic, OpenAI or Google), for comparing models or when Ollama is not an option:
+
+```bash
+pip install -e ".[anthropic]"            # or [openai], [google], [hosted] for all three
+export ANTHROPIC_API_KEY=...             # OPENAI_API_KEY / GOOGLE_API_KEY
+python main.py --path ~/Downloads --provider anthropic                     # Claude Opus 5.5 by default
+python main.py --path ~/Downloads --provider anthropic --model claude-haiku-5-5
+python main.py --path ~/Downloads --provider openai --model <model name>   # OpenAI and Google need a model name
+```
+
+The same settings can come from `IDP_LLM_PROVIDER`, `IDP_LLM_MODEL` and `IDP_ALLOW_CLOUD_SENSITIVE`. With a hosted model, **sensitive documents stay local**: they are classified by memory and rules, the repair and schema agents skip them, and the corpus and action agents (which read every record) refuse to run, unless you pass `--allow-cloud-sensitive`. Every model call is logged to `logs/llm_calls.jsonl` with tokens, latency and an estimated cost (Anthropic list prices built in; set `IDP_LLM_PRICE="<in>,<out>"` in US$ per million tokens for others).
+
 **3. Preview, then process for real**
 
 ```bash
@@ -319,7 +332,10 @@ python main.py --path ~/Downloads --move --feedback
 | `--review` | List documents waiting for human review |
 | `--report NAME` | `documents`, `invoices`, `spend-by-vendor`, `vat-summary`, `review` or `payments` |
 | `--agents` | Let the repair and schema agents work on documents that need them (needs Ollama) |
-| `--agent-model NAME` | Ollama model for the agents (default `llama3.2`, or `$IDP_AGENT_MODEL`) |
+| `--provider NAME` | `ollama` (default, local), `anthropic`, `openai` or `google` |
+| `--model NAME` | Model for that provider (default `llama3.2` for Ollama, `claude-opus-5-5` for Anthropic) |
+| `--allow-cloud-sensitive` | Let a hosted model see sensitive documents (bank statements, payslips, IBANs) |
+| `--agent-model NAME` | A different model for the agents than for the classifier (or `$IDP_AGENT_MODEL`) |
 | `--ask "QUESTION"` | Ask the corpus agent about your processed documents |
 | `--actions` | Let the action agent prepare reminders and email drafts, asking before each (`--yes` to approve all, `--outbox DIR`) |
 | `--approve-schema TYPE` | Activate a schema the schema agent drafted |
@@ -375,7 +391,8 @@ Invoices carry `invoice_fields` and `invoice_check` instead. The full records (l
 
 ## 🔒 Privacy
 
-- Classification runs on your machine through Ollama; table-rag runs locally. Nothing is sent to a cloud service.
+- By default, classification and agents run on your machine through Ollama, and table-rag runs locally. Nothing is sent to a cloud service.
+- A hosted model is used only with `--provider`. Even then, sensitive documents are not sent to it unless you pass `--allow-cloud-sensitive`.
 - Bank statements and payslips are sensitive by schema, as is any document with IBAN-, passport- or SSN-like content: flagged, and kept out of the search index unless you pass `--index-sensitive`.
 - `logs/`, the index and `src/memory.json` contain file names, paths and extracted values. `logs/` is git-ignored.
 
@@ -402,7 +419,7 @@ Invoices carry `invoice_fields` and `invoice_check` instead. The full records (l
 ## 🧪 Testing
 
 ```bash
-pytest -v                     # 317 tests
+pytest -v                     # 345 tests
 ruff check .                  # lint
 mypy                          # type check (the CLI so far; widen `files` in pyproject.toml as code is annotated)
 pre-commit install            # run ruff and mypy on every commit

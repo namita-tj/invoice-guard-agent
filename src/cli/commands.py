@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from extractors import engine
+from src import llm
 from src.actor import undo_last_run
 from src.agents import pipeline as agents
 from src.idp_memory import Memory
@@ -17,6 +18,16 @@ from src.table_rag import (
     write_table_rag_audit,
 )
 from src.tables import table_rag_available
+
+
+def _cloud_corpus_refused(agent: str) -> bool:
+    """The corpus and action agents read every processed record, bank statements and payslips included."""
+    settings = llm.current()
+    if settings.is_local or settings.allow_cloud_sensitive:
+        return False
+    print(f"  The {agent} agent reads all processed documents, including bank statements and payslips.")
+    print(f"  Pass --allow-cloud-sensitive to send them to {settings.provider}, or use a local model.")
+    return True
 
 
 def run_undo(table_rag_db: str = str(DEFAULT_DB), auto_index: bool = True) -> None:
@@ -61,10 +72,12 @@ def run_memory(forget: str | None = None, forget_label: str | None = None) -> in
 
 
 def run_ask(question: str, db: str | None = None, model=None) -> int:
+    if model is None and _cloud_corpus_refused("corpus"):
+        return 1
     try:
         result = agents.ask(question, model=model, db=db)
     except agents.AgentsUnavailable as exc:
-        print(f"  The corpus agent needs a local model (Ollama): {exc}")
+        print(f"  The corpus agent could not reach its model: {exc}")
         return 1
     print(f"\n🤖 {result.answer}\n")
     return 0 if result.status == "done" else 1
@@ -79,11 +92,13 @@ def _ask_approval(tool: str, args: dict) -> bool:
 
 
 def run_actions(outbox: str | None = None, auto_approve: bool = False, model=None) -> int:
+    if model is None and _cloud_corpus_refused("action"):
+        return 1
     approve = (lambda tool, args: True) if auto_approve else _ask_approval
     try:
         result = agents.prepare_actions(approve, outbox=outbox, model=model)
     except agents.AgentsUnavailable as exc:
-        print(f"  The action agent needs a local model (Ollama): {exc}")
+        print(f"  The action agent could not reach its model: {exc}")
         return 1
     written = result.data.get("written", [])
     print(f"\n🤖 {result.answer}")

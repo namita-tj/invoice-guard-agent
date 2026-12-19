@@ -24,3 +24,15 @@ def _isolated_idp_memory(tmp_path, monkeypatch):
 
     monkeypatch.setattr(src.idp_memory, "MEMORY_PATH", tmp_path / "idp_memory.json")
     monkeypatch.setattr(engine, "LEARNED_LABELS", {})
+
+
+@pytest.fixture(autouse=True)
+def _local_model_settings(monkeypatch):
+    """Tests run with the default local provider, whatever the developer's environment says."""
+    from src import llm
+
+    for var in ("IDP_LLM_PROVIDER", "IDP_LLM_MODEL", "IDP_ALLOW_CLOUD_SENSITIVE", "IDP_LLM_PRICE", "IDP_AGENT_MODEL"):
+        monkeypatch.delenv(var, raising=False)
+    llm.reset()
+    yield
+    llm.reset()
