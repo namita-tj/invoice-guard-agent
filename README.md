@@ -299,15 +299,24 @@ This includes table-rag, pinned to a tested commit. OCR also needs the [Tesserac
 ollama pull llama3.2
 ```
 
-**Or a hosted model** (Anthropic, OpenAI or Google), for comparing models or when Ollama is not an option:
+**Or a hosted model.** Groq, OpenRouter and Google AI Studio have **free tiers** (no card needed); Anthropic and OpenAI are paid:
 
 ```bash
-pip install -e ".[anthropic]"            # or [openai], [google], [hosted] for all three
-export ANTHROPIC_API_KEY=...             # OPENAI_API_KEY / GOOGLE_API_KEY
-python main.py --path ~/Downloads --provider anthropic                     # Claude Opus 5.5 by default
-python main.py --path ~/Downloads --provider anthropic --model claude-haiku-5-5
-python main.py --path ~/Downloads --provider openai --model <model name>   # OpenAI and Google need a model name
+pip install -e ".[free]"                 # groq + openrouter + google; or [anthropic], [openai], [hosted] for all
+export GROQ_API_KEY=...                  # console.groq.com → API keys
+python main.py --path ~/Downloads --provider groq                        # openai/gpt-oss-120b
+python main.py --path ~/Downloads --provider openrouter                  # openai/gpt-oss-120b:free ($OPENROUTER_API_KEY)
+python main.py --path ~/Downloads --provider google --model <gemini model>   # name from AI Studio ($GOOGLE_API_KEY)
+python main.py --path ~/Downloads --provider anthropic                   # paid: Claude Opus 5.5 ($ANTHROPIC_API_KEY)
 ```
+
+| Provider | Cost | Free-tier limits (late 2026, they change often) | Trains on your prompts? |
+|---|---|---|---|
+| Ollama | free, local | your machine | no, nothing leaves it |
+| Groq | free tier | about 30 requests/min, 1,000/day per model | not on the free tier, per its listing |
+| OpenRouter (`:free` models) | free | 50 requests/day, 1,000/day after a $10 top-up | no logging by default |
+| Google AI Studio | free tier | 5 to 15 requests/min, varies by model | **yes** outside the EEA/UK; the app warns you |
+| Anthropic, OpenAI | paid per token | – | no (API terms) |
 
 The same settings can come from `IDP_LLM_PROVIDER`, `IDP_LLM_MODEL` and `IDP_ALLOW_CLOUD_SENSITIVE`. With a hosted model, **sensitive documents stay local**: they are classified by memory and rules, the repair and schema agents skip them, and the corpus and action agents (which read every record) refuse to run, unless you pass `--allow-cloud-sensitive`. Every model call is logged to `logs/llm_calls.jsonl` with tokens, latency and an estimated cost (Anthropic list prices built in; set `IDP_LLM_PRICE="<in>,<out>"` in US$ per million tokens for others).
 
@@ -419,7 +428,7 @@ Invoices carry `invoice_fields` and `invoice_check` instead. The full records (l
 ## 🧪 Testing
 
 ```bash
-pytest -v                     # 345 tests
+pytest -v                     # 351 tests
 ruff check .                  # lint
 mypy                          # type check (the CLI so far; widen `files` in pyproject.toml as code is annotated)
 pre-commit install            # run ruff and mypy on every commit
