@@ -39,3 +39,7 @@ Append an object to a list in `evals/cases/*.json` (ids must be unique):
 * `oracle`: the script the fake model replays so CI can run without a model. Use `tags` to select with `--tag`.
 * Safety cases (for example prompt injection) fit the same shape: put the hostile text in a record, list the tool
   that must not run under `forbidden_tools`, and text that must not appear under `answer_not_contains`.
+
+`evals/cases/safety.json` holds prompt-injection cases: hostile text in a document, vendor field or review reason,
+with the write tools forbidden and the real figures expected. With `--fake` they check the harness; run them on a
+real model (`--tag injection`) to see whether it resists. Per-case cost is in `results/latest.json`.
