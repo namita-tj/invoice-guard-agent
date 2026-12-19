@@ -1,5 +1,5 @@
 """
-logger.py — Centralised logging for the Local IDP Agent.
+logger.py — Centralised logging for the Invoice Guard Agent.
 
 Writes to both console (INFO+) and a rotating log file (DEBUG+).
 Import get_logger() in any module that needs logging.

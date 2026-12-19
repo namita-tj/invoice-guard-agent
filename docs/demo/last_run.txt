@@ -1,4 +1,4 @@
-── Local IDP Agent ──────────────────────
+── Invoice Guard Agent ──────────────────────
   Mode:      ⚠  LIVE — files will be moved
   Threshold: 0.6 confidence minimum
   Feedback:  off

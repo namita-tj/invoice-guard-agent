@@ -38,7 +38,7 @@ def _client():
         return get_client()
     except Exception as exc:  # missing package, bad config: run untraced
         _failed = True
-        print(f"  ⚠ Langfuse tracing disabled: {str(exc)[:100]} (pip install 'local-idp-agent[tracing]')")
+        print(f"  ⚠ Langfuse tracing disabled: {str(exc)[:100]} (pip install 'invoice-guard-agent[tracing]')")
         return None
 
 
@@ -81,7 +81,7 @@ class _TraceContext:
     def __enter__(self):
         self.ctx.__enter__()
         try:
-            self.client.update_current_trace(session_id=self.run_id, tags=["local-idp-agent"])
+            self.client.update_current_trace(session_id=self.run_id, tags=["invoice-guard-agent"])
         except Exception:
             pass
         return self

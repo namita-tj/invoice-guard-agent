@@ -59,7 +59,7 @@ class Svg:
             f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{self.t[name]}"/></marker>'
             for name in ("line", "memory", "human"))
         return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-                f'role="img" aria-labelledby="t d" font-family="{FONT}"><title id="t">Local IDP Agent architecture'
+                f'role="img" aria-labelledby="t d" font-family="{FONT}"><title id="t">Invoice Guard Agent architecture'
                 f'</title><desc id="d">A deterministic pipeline (files, tables, classify, extract, checks, file and '
                 f'audit) feeds a search index and reports. Documents in doubt go to the repair agent and then to a '
                 f'person. Memory holds vendor profiles, learned labels and document history and is written only by '
@@ -70,7 +70,7 @@ class Svg:
 
 def draw(theme: str) -> str:
     s = Svg(theme)
-    s.text(40, 44, "Local IDP Agent — architecture", size=20, weight=700)
+    s.text(40, 44, "Invoice Guard Agent — architecture", size=20, weight=700)
     s.text(40, 68, "Deterministic where it can be, agents where judgment helps, a person where it matters. "
                    "Everything runs locally.", size=13, color="muted")
 

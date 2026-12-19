@@ -126,7 +126,7 @@ class Terminal:
         draw.rectangle((0, 0, self.width, BAR), fill=COLORS["bar"])
         for i, color in enumerate(("#ff5f57", "#febc2e", "#28c840")):
             draw.ellipse((PAD + i * 22 - 6, BAR / 2 - 6, PAD + i * 22 + 6, BAR / 2 + 6), fill=color)
-        title = "local-idp-agent"
+        title = "invoice-guard-agent"
         draw.text(((self.width - self.font.getlength(title)) / 2, BAR / 2 - 9), title, font=self.font,
                   fill=COLORS["dim"])
         visible = lines[-ROWS:]

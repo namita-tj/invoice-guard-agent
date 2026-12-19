@@ -1,5 +1,5 @@
 """
-extractor.py — Document extraction adapter for the Local IDP Agent.
+extractor.py — Document extraction adapter for the Invoice Guard Agent.
 
 PDF table and text ingestion is delegated to table-rag (see src/tables.py). DOCX,
 XLSX and CSV tables are converted into the same table shape; plain text and

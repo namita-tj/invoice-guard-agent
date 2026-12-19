@@ -349,8 +349,8 @@ def create_reminder(ctx, invoice: str, due_date: str, note: str = "") -> str:
         return f"could not read the date {due_date!r}; use DD.MM.YYYY, DD/MM/YYYY or YYYY-MM-DD"
     stamp = datetime.now().strftime("%Y%m%dT%H%M%SZ")
     body = "\r\n".join([
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//local-idp-agent//EN", "BEGIN:VEVENT",
-        f"UID:{_slug(invoice)}-{due:%Y%m%d}@local-idp-agent", f"DTSTAMP:{stamp}",
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//invoice-guard-agent//EN", "BEGIN:VEVENT",
+        f"UID:{_slug(invoice)}-{due:%Y%m%d}@invoice-guard-agent", f"DTSTAMP:{stamp}",
         f"DTSTART;VALUE=DATE:{due:%Y%m%d}", f"SUMMARY:Invoice due: {invoice}",
         f"DESCRIPTION:{note.replace(chr(10), ' ')}", "END:VEVENT", "END:VCALENDAR", ""])
     path = _outbox(ctx) / f"reminder_{_slug(invoice)}.ics"
