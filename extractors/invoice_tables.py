@@ -22,8 +22,6 @@ What the invoice schema gives:
 
 from __future__ import annotations
 
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 from extractors import engine
@@ -39,11 +37,11 @@ _KIND = {"net_amount": "net", "vat_amount": "vat", "total_amount": "total"}
 
 class LineItem(BaseModel):
     description: str = ""
-    quantity: Optional[float] = None
-    unit_price: Optional[float] = None
-    amount: Optional[float] = None
-    page: Optional[int] = None
-    row: Optional[str] = None
+    quantity: float | None = None
+    unit_price: float | None = None
+    amount: float | None = None
+    page: int | None = None
+    row: str | None = None
 
 
 class ReconciliationCheck(BaseModel):
@@ -56,10 +54,10 @@ class ReconciliationCheck(BaseModel):
 
 class Reconciliation(BaseModel):
     status: str = "insufficient_data"  # ok | mismatch | insufficient_data
-    line_items_sum: Optional[float] = None
-    net_amount: Optional[float] = None
-    vat_amount: Optional[float] = None
-    total_amount: Optional[float] = None
+    line_items_sum: float | None = None
+    net_amount: float | None = None
+    vat_amount: float | None = None
+    total_amount: float | None = None
     checks: list[ReconciliationCheck] = Field(default_factory=list)
 
 
@@ -67,7 +65,7 @@ def schema() -> engine.DocSchema:
     return engine.get_schema("invoice")
 
 
-def label_kind(label: str) -> Optional[str]:
+def label_kind(label: str) -> str | None:
     """What a row label is about: net, vat, total, vat_rate, invoice_id, due_date or vendor."""
     name = engine.match_label(schema(), label)
     return _KIND.get(name, name) if name else None
@@ -86,8 +84,8 @@ def extract_from_tables(tables: list[dict]) -> dict:
             "currency": scanned["currency"]}
 
 
-def reconcile(line_items: list[LineItem], net: Optional[float], vat: Optional[float],
-              vat_rate: Optional[float], total: Optional[float]) -> Reconciliation:
+def reconcile(line_items: list[LineItem], net: float | None, vat: float | None,
+              vat_rate: float | None, total: float | None) -> Reconciliation:
     fields = {"net_amount": net, "vat_amount": vat, "vat_rate": vat_rate, "total_amount": total}
     items = [item.model_dump() for item in line_items]
     checks = engine.run_checks(schema(), fields, items)

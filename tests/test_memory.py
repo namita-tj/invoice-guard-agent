@@ -1,17 +1,16 @@
 """Tests for memory.py."""
 
-import json
 
 import pytest
 
 from src.memory import (
-    lookup,
-    save_correction,
-    get_all_categories,
-    add_custom_category,
-    clear_memory,
     DEFAULT_CATEGORIES,
     _load,
+    add_custom_category,
+    clear_memory,
+    get_all_categories,
+    lookup,
+    save_correction,
 )
 
 

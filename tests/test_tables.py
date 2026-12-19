@@ -137,7 +137,7 @@ class TestOtherFormats:
 class TestTableSignals:
     def _table(self, headers, rows=()):
         return {"table_id": "d:t1", "title": "", "headers": headers, "pages": [1], "source": "csv",
-                "rows": [{"row_id": f"d:t1:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r))}
+                "rows": [{"row_id": f"d:t1:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r, strict=False))}
                          for i, r in enumerate(rows, 1)]}
 
     @pytest.mark.parametrize("headers,expected", [

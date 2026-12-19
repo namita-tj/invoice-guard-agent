@@ -8,7 +8,7 @@ from extractors.engine import apply_corrections, extract, get_schema, load_schem
 
 def table(headers, rows, table_id="d:t1"):
     return {"table_id": table_id, "title": "", "context": "", "headers": headers, "pages": [1], "source": "csv",
-            "rows": [{"row_id": f"{table_id}:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r))}
+            "rows": [{"row_id": f"{table_id}:r{i}", "page": 1, "label": r[0], "cells": dict(zip(headers, r, strict=False))}
                      for i, r in enumerate(rows, 1)]}
 
 

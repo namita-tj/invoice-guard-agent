@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-import main
+from src.cli import pipeline
 from src.duplicates import file_sha256, find_duplicates
 from src.idp_store import pending_reviews
 from tests.helpers import fake_tablerag
@@ -81,7 +81,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr("src.memory.MEMORY_FILE", tmp_path / "memory.json")
     monkeypatch.setattr("src.classifier._call_llm", lambda _: {"category": "Documents", "subcategory": "invoice",
                                                                "confidence": 0.95})
-    monkeypatch.setattr(main, "index_document", lambda path, db: {"status": "added", "doc_id": "x", "path": str(path),
+    monkeypatch.setattr(pipeline, "index_document", lambda path, db: {"status": "added", "doc_id": "x", "path": str(path),
                                                                   "db": db, "tables": 2, "rows": 7})
     fake_tablerag.install(monkeypatch)
     return {"desktop": desktop, "tmp": tmp_path, "mp": monkeypatch}
@@ -89,8 +89,8 @@ def env(tmp_path, monkeypatch):
 
 def _run(env, paths, **kwargs):
     obs = [{"name": p.name, "path": str(p), "extension": p.suffix, "size_bytes": p.stat().st_size} for p in paths]
-    env["mp"].setattr(main, "observe_desktop", lambda path=None: [dict(o) for o in obs])
-    main.run_agent(**kwargs)
+    env["mp"].setattr(pipeline, "observe_desktop", lambda path=None: [dict(o) for o in obs])
+    pipeline.run_agent(**kwargs)
 
 
 def _audit(env):

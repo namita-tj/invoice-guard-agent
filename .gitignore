@@ -7,3 +7,6 @@ table-rag-index.db
 logs/
 bench-results/
 idp_memory.json
+*.egg-info/
+.mypy_cache/
+.ruff_cache/

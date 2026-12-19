@@ -9,10 +9,10 @@ import json
 
 from pydantic import BaseModel, Field
 
-from src.memory import lookup
-from src.logger import get_logger
-from src.extractor import extract_text
 from src.entities import extract_entities
+from src.extractor import extract_text
+from src.logger import get_logger
+from src.memory import lookup
 from src.tables import extract_tables, table_signals
 
 log = get_logger(__name__)

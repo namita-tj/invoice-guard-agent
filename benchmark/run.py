@@ -79,17 +79,17 @@ def compare_fields(truth: dict, predicted: dict) -> dict[str, str]:
 
 def _pipeline():
     """Import the pipeline lazily so ``--help`` works without its dependencies."""
-    import main
     from extractors import engine
     from extractors.invoice import extract_invoice_fields
     from src.classifier import classify_file
+    from src.cli import extraction
     from src.extractor import extract_text
 
-    return main, engine, extract_invoice_fields, classify_file, extract_text
+    return extraction, engine, extract_invoice_fields, classify_file, extract_text
 
 
 def process(path: Path, with_llm: bool, history: list[dict] | None = None, memory=None) -> dict:
-    main, engine, _, classify_file, _ = _pipeline()
+    extraction, engine, _, classify_file, _ = _pipeline()
     file_obs = {"name": path.name, "path": str(path), "extension": path.suffix.lower(),
                 "size_bytes": path.stat().st_size}
     with contextlib.redirect_stdout(io.StringIO()):
@@ -101,14 +101,14 @@ def process(path: Path, with_llm: bool, history: list[dict] | None = None, memor
         finally:
             if not with_llm:
                 classifier._call_llm = original
-        main._attach_invoice_fields(file_obs, classification)
-        main._attach_document_fields(file_obs, classification)
-        main._attach_duplicates(file_obs, classification, history=history if history is not None else [])
+        extraction.attach_invoice_fields(file_obs, classification)
+        extraction.attach_document_fields(file_obs, classification)
+        extraction.attach_duplicates(file_obs, classification, history=history if history is not None else [])
         if memory is not None:
-            main._apply_memory(classification, memory)
-            main._learn(file_obs, classification, memory)  # only verified documents teach it
+            extraction.apply_memory(classification, memory)
+            extraction.learn(file_obs, classification, memory)  # only verified documents teach it
 
-    predicted_type = main.document_type(classification) or "unknown"
+    predicted_type = extraction.document_type(classification) or "unknown"
     if "invoice_extraction" in classification:
         record = classification["invoice_extraction"]
         fields = {**record["fields"], "net_amount": record["net_amount"], "vat_amount": record["vat_amount"]}
@@ -199,9 +199,9 @@ def score(rows: list[dict]) -> dict:
 
 def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, ...] = (),
              allow_unverified: bool = False) -> dict:
+    import src.memory as memory
     from src.idp_memory import Memory
     from src.tables import clear_cache
-    import src.memory as memory
 
     labels_file = corpus / "labels.json"
     if not labels_file.exists():

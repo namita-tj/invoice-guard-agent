@@ -1,8 +1,7 @@
 import json
 from unittest.mock import Mock
 
-import main
-
+from src.cli import extraction, pipeline
 
 INVOICE_TEXT = """\
 Invoice No INV-42
@@ -27,7 +26,7 @@ def test_run_agent_extracts_invoice_fields_into_audit(tmp_path, monkeypatch):
     monkeypatch.setattr("src.actor.ORGANISED_ROOT", tmp_path / "Organised")
     monkeypatch.setattr("src.actor.MOVES_LOG", audit_log)
     monkeypatch.setattr("src.memory.MEMORY_FILE", tmp_path / "memory.json")
-    monkeypatch.setattr(main, "observe_desktop", lambda path=None: [file_obs])
+    monkeypatch.setattr(pipeline, "observe_desktop", lambda path=None: [file_obs])
     monkeypatch.setattr(
         "src.classifier._call_llm",
         lambda _: {
@@ -38,7 +37,7 @@ def test_run_agent_extracts_invoice_fields_into_audit(tmp_path, monkeypatch):
         },
     )
 
-    main.run_agent(dry_run=False, confidence_threshold=0.6)
+    pipeline.run_agent(dry_run=False, confidence_threshold=0.6)
 
     entry = json.loads(audit_log.read_text(encoding="utf-8"))
     assert entry["invoice_fields"] == {
@@ -54,14 +53,14 @@ def test_run_agent_extracts_invoice_fields_into_audit(tmp_path, monkeypatch):
 def test_entity_detected_invoice_is_enriched_without_subcategory(monkeypatch):
     extracted_fields = {"invoice_id": "INV-42"}
     extractor = Mock(return_value=extracted_fields)
-    monkeypatch.setattr(main, "extract_text", lambda file_obs, max_chars, **kwargs: INVOICE_TEXT)
-    monkeypatch.setattr(main, "extract_invoice_fields", extractor)
+    monkeypatch.setattr(extraction, "extract_text", lambda file_obs, max_chars, **kwargs: INVOICE_TEXT)
+    monkeypatch.setattr(extraction, "extract_invoice_fields", extractor)
     classification = {
         "category": "Documents",
         "entities": {"document_type": "invoice"},
     }
 
-    main._attach_invoice_fields({"name": "invoice.txt"}, classification)
+    extraction.attach_invoice_fields({"name": "invoice.txt"}, classification)
 
     extractor.assert_called_once_with(INVOICE_TEXT)
     assert classification["invoice_fields"] == extracted_fields
@@ -69,14 +68,14 @@ def test_entity_detected_invoice_is_enriched_without_subcategory(monkeypatch):
 
 def test_non_invoice_classification_skips_invoice_extraction(monkeypatch):
     extractor = Mock()
-    monkeypatch.setattr(main, "extract_invoice_fields", extractor)
+    monkeypatch.setattr(extraction, "extract_invoice_fields", extractor)
     classification = {
         "category": "Documents",
         "subcategory": "report",
         "entities": {"document_type": "report"},
     }
 
-    main._attach_invoice_fields({"name": "report.txt"}, classification)
+    extraction.attach_invoice_fields({"name": "report.txt"}, classification)
 
     extractor.assert_not_called()
     assert "invoice_fields" not in classification
