@@ -54,6 +54,11 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v --tb=short
 
+      - name: Agent evals (scripted model)
+        run: |
+          python -W ignore -m evals.run --fake --out eval-results --min-pass 1.0
+          cat eval-results/latest.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Extraction benchmark
         run: |
           python -W ignore -m benchmark.run --n 20 --seed 7 --out bench-results \

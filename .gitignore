@@ -10,3 +10,4 @@ idp_memory.json
 *.egg-info/
 .mypy_cache/
 .ruff_cache/
+evals/results/
