@@ -6,6 +6,7 @@ missing fields, but the public result is always validated through Pydantic.
 """
 
 import re
+from dataclasses import replace
 
 from pydantic import BaseModel, Field
 
@@ -158,31 +159,37 @@ Invoice text:
 {format_instructions}"""
 
 
-def extract_invoice_fields_llm(text: str, model: str = "llama3.2") -> dict:
-    """Optional LangChain/Ollama extraction with Pydantic output validation."""
-    try:
-        from langchain_core.output_parsers import PydanticOutputParser
-        from langchain_core.prompts import PromptTemplate
-        from langchain_ollama import ChatOllama
+def extract_invoice_fields_llm(text: str, model: str | None = None) -> dict:
+    """LLM extraction on the configured provider with schema-enforced output (src.llm.structured_model).
 
-        parser = PydanticOutputParser(pydantic_object=InvoiceOutput)
+    The document text is fenced as untrusted data; an unusable answer returns empty fields.
+    """
+    import time
+
+    from langchain_core.prompts import PromptTemplate
+
+    from src import guardrails, llm
+
+    settings = llm.current()
+    if model:
+        settings = replace(settings, model=model)
+    started = time.perf_counter()
+    raw = None
+    try:
         prompt = PromptTemplate(
-            template=INVOICE_PROMPT_TEMPLATE,
-            input_variables=["text", "format_instructions"],
+            template=INVOICE_PROMPT_TEMPLATE.replace("{format_instructions}", guardrails.UNTRUSTED_NOTICE),
+            input_variables=["text"],
         )
-        llm = ChatOllama(
-            model=model,
-            base_url="http://localhost:11434",
-            temperature=0.1,
-            format="json",
-            client_kwargs={"timeout": 30},
-        )
-        parsed = (prompt | llm | parser).invoke({
-            "text": _clean(text)[:8000],
-            "format_instructions": parser.get_format_instructions(),
-        })
-        return parsed.model_dump()
-    except Exception:
+        result = (prompt | llm.structured_model(InvoiceOutput, settings, timeout=30)).invoke(
+            {"text": guardrails.fence(_clean(text), 8000)})
+        raw = result.get("raw")
+        if result.get("parsing_error") or result.get("parsed") is None:
+            raise ValueError(f"unusable answer: {result.get('parsing_error')}")
+        llm.record_call("invoice-extract", settings, raw, started)
+        return result["parsed"].model_dump()
+    except Exception as exc:
+        if raw is not None:
+            llm.record_call("invoice-extract", settings, raw, started, ok=False, error=str(exc))
         return _empty_fields()
 
 
