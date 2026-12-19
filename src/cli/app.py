@@ -45,6 +45,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="With --report: write the rows to a .csv or .json file")
     parser.add_argument("--agents", action="store_true",
                         help="Let the repair and schema agents work on documents that need them (local model)")
+    parser.add_argument("--vision", action="store_true",
+                        help="Read photos, scanned PDFs and borderless documents with a vision model "
+                        "(local: ollama pull qwen2.5vl; hosted: --vision-provider google for Gemini Flash)")
+    parser.add_argument("--vision-provider", choices=llm.PROVIDERS,
+                        help="Provider for --vision (default: the same as --provider). Or $IDP_VISION_PROVIDER")
+    parser.add_argument("--vision-model",
+                        help="Vision model (defaults: qwen2.5vl on ollama, gemini-2.5-flash on google; or $IDP_VISION_MODEL)")
     parser.add_argument("--provider", choices=llm.PROVIDERS,
                         help="Language model provider: ollama (default, local); groq, openrouter, google (free tiers); "
                         "anthropic, openai (paid). Or $IDP_LLM_PROVIDER")
@@ -132,9 +139,15 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     try:
-        settings = llm.configure(args.provider, args.model, allow_cloud_sensitive=args.allow_cloud_sensitive or None)
+        settings = llm.configure(args.provider, args.model, allow_cloud_sensitive=args.allow_cloud_sensitive or None,
+                                 vision_provider=args.vision_provider, vision_model=args.vision_model)
+        if args.vision:
+            llm.validate(settings.for_vision())
     except llm.LLMConfigError as exc:
         parser.error(str(exc))
+    if args.vision and settings.for_vision().provider in llm.TRAINS_ON_FREE_TIER and \
+            settings.for_vision().provider != settings.provider:
+        print(f"  ⚠  {llm.TRAINS_ON_FREE_TIER[settings.for_vision().provider]} Use test documents, not real ones.\n")
     if settings.provider in llm.TRAINS_ON_FREE_TIER:
         print(f"  ⚠  {llm.TRAINS_ON_FREE_TIER[settings.provider]} Use test documents, not real ones.\n")
 
@@ -188,5 +201,6 @@ def main(argv: list[str] | None = None) -> int:
             index_sensitive=args.index_sensitive,
             table_rag_reader=args.table_rag_reader,
             use_agents=args.agents,
+            use_vision=args.vision,
         )
     return 0

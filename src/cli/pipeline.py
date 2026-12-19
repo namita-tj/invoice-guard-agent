@@ -13,6 +13,7 @@ from src.cli.extraction import (
     attach_document_fields,
     attach_duplicates,
     attach_invoice_fields,
+    attach_vision_fields,
     document_type,
     learn,
 )
@@ -64,6 +65,7 @@ def run_agent(
     index_sensitive: bool = False,
     table_rag_reader: str | None = None,
     use_agents: bool = False,
+    use_vision: bool = False,
     agent_model=None,
 ) -> None:
 
@@ -101,6 +103,8 @@ def run_agent(
         ask_fn = make_asker(file_obs, result, table_rag_db, table_rag_reader, index_sensitive)
         attach_invoice_fields(file_obs, result, ask_fn=ask_fn)
         attach_document_fields(file_obs, result, ask_fn=ask_fn)
+        if use_vision:
+            attach_vision_fields(file_obs, result)
         attach_duplicates(file_obs, result)
         apply_memory(result, memory)
         if use_agents:
