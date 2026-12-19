@@ -1,5 +1,5 @@
 """
-memory.py — Persistent learning layer for the Local IDP Agent.
+memory.py — Persistent learning layer for the Invoice Guard Agent.
 """
 
 import json

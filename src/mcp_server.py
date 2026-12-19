@@ -1,4 +1,4 @@
-"""MCP server: lets an MCP client (Claude Desktop, Claude Code, ...) use the IDP agent.
+"""MCP server: lets an MCP client (Claude Desktop, Claude Code, ...) use Invoice Guard Agent.
 
 Read-only by default, with the same privacy rules as the CLI:
 
@@ -132,7 +132,7 @@ def create_server(roots: list[Path | str] | None = None, allow_write: bool = Fal
                   model=None) -> MCPServer:
     """Build the server. ``model`` replaces the configured language model (tests)."""
     allowed = [Path(r).expanduser().resolve() for r in (roots or [Path.cwd()])]
-    server = MCPServer("local-idp-agent", instructions=(
+    server = MCPServer("invoice-guard-agent", instructions=(
         "Document processing for invoices, receipts, bank statements and payslips. Tools are read-only unless the "
         "server was started with --allow-write. Documents are only read from: " + ", ".join(map(str, allowed))))
 
@@ -182,7 +182,7 @@ def create_server(roots: list[Path | str] | None = None, allow_write: bool = Fal
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="MCP server for the local IDP agent (stdio)")
+    parser = argparse.ArgumentParser(description="MCP server for Invoice Guard Agent (stdio)")
     parser.add_argument("--root", action="append", metavar="FOLDER",
                         help="Folder documents may be read from; repeatable (default: the current folder)")
     parser.add_argument("--allow-write", action="store_true",

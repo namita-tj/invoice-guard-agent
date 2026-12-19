@@ -1,5 +1,5 @@
 """
-eval.py — Enterprise KPI evaluation system for the Local IDP Agent.
+eval.py — Enterprise KPI evaluation system for the Invoice Guard Agent.
 
 Adds:
 - Accuracy

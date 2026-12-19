@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "local-idp-agent"
+name = "invoice-guard-agent"
 version = "0.9.0"
 description = "Local intelligent document processing: classify, extract, verify and file documents, with permissioned agents on a local LLM"
 readme = "README.md"
@@ -36,10 +36,10 @@ openai = ["langchain-openai>=1.0"]
 tracing = ["langfuse>=3.0"]
 # Public benchmark datasets (python -m benchmark.datasets).
 datasets = ["huggingface_hub", "pyarrow"]
-free = ["local-idp-agent[groq,openrouter,google]"]
-hosted = ["local-idp-agent[free,anthropic,openai]"]
+free = ["invoice-guard-agent[groq,openrouter,google]"]
+hosted = ["invoice-guard-agent[free,anthropic,openai]"]
 dev = [
-    "local-idp-agent[hosted]",
+    "invoice-guard-agent[hosted]",
     "pytest==8.3.5",
     "pytest-cov==6.1.0",
     "ruff>=0.8",
@@ -51,6 +51,8 @@ dev = [
 [project.scripts]
 idp = "src.cli.app:main"
 idp-mcp = "src.mcp_server:main"
+invoice-guard = "src.cli.app:main"
+invoice-guard-mcp = "src.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["src*", "extractors*", "benchmark*", "evals*"]

@@ -1,6 +1,8 @@
-![Tests](https://github.com/namita-tj/local-idp-agent/actions/workflows/ci.yml/badge.svg)
+![Tests](https://github.com/namita-tj/invoice-guard-agent/actions/workflows/ci.yml/badge.svg)
 
-# 🧾 Local IDP Agent
+# 🧾 Invoice Guard Agent
+
+> AI agent for accounts-payable automation: extraction, fraud and duplicate checks, evals, MCP. (Formerly `local-idp-agent`; the `idp` and `idp-mcp` commands still work.)
 
 **Accounts-payable automation for small businesses.** Drop in a folder of supplier invoices, receipts and bank statements. The agent reads them, checks that the numbers add up, **catches duplicate invoices and changed bank details** (the classic invoice-fraud pattern), sends anything doubtful to a person, and files the rest with an audit trail you can undo.
 
@@ -278,10 +280,10 @@ idp-mcp --root C:\Users\you\Documents\invoices      # or: python -m src.mcp_serv
 ```json
 {
   "mcpServers": {
-    "local-idp-agent": {
-      "command": "C:\\Users\\you\\local-idp-agent\\.venv\\Scripts\\python.exe",
+    "invoice-guard-agent": {
+      "command": "C:\\Users\\you\\invoice-guard-agent\\.venv\\Scripts\\python.exe",
       "args": ["-m", "src.mcp_server", "--root", "C:\\Users\\you\\Documents\\invoices"],
-      "cwd": "C:\\Users\\you\\local-idp-agent",
+      "cwd": "C:\\Users\\you\\invoice-guard-agent",
       "env": { "IDP_LLM_PROVIDER": "ollama" }
     }
   }
