@@ -7,6 +7,8 @@ python -m benchmark.run                                   # 20 synthetic documen
 python -m benchmark.run --n 50 --seed 3                   # bigger corpus, different documents
 python -m benchmark.run --exclude-format pdf_borderless   # only formats table-rag supports
 python -m benchmark.run --corpus benchmark/real           # your own documents (see below)
+python -m benchmark.datasets cord                         # fetch + convert a public dataset (see README)
+python -m benchmark.run --dataset cord                    # score it; the synthetic set stays the regression test
 python -m benchmark.chart                                 # redraw docs/images/benchmark-*.svg
 ```
 

@@ -181,6 +181,25 @@ The corpus varies language (EN/DE), number format, layout (key/value tables, hea
 
 All remaining field misses are borderless PDFs, which table-rag does not read as tables (see limitations); those documents also cannot be verified, which is exactly what the repair agent's "verify" goal is for. On three different seeds the ruled-table results stay between 99.6 % and 100 %, and duplicates and changed IBANs are caught with no false alarms on all three.
 
+### Public dataset: CORD receipts
+
+The synthetic set above stays as the regression test (`python -m benchmark.run`, gated in CI). To check the pipeline on documents it did not write, the benchmark can also score public, licensed datasets:
+
+```bash
+pip install -e ".[datasets]" && sudo apt install tesseract-ocr     # download + OCR for photographed receipts
+python -m benchmark.datasets cord --limit 100                       # fetch, convert to PDFs, write labels.json
+python -m benchmark.run --dataset cord                              # LLM off; add --with-llm for the Ollama classifier
+```
+
+[CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2) is about 1,000 Indonesian shop receipts (photos), licensed **CC BY 4.0** ([source](https://github.com/clovaai/cord)); nothing is committed to this repo, the script downloads it into the git-ignored `benchmark/data/`. CORD labels `total_amount`, the tax amount (`vat_amount`) and the item rows, so those are the scored fields; review precision and recall are not meaningful here because CORD has no review labels.
+
+| Dataset | Documents | Model | Total correct | VAT correct | Line-item count correct | Status |
+|---|---|---|---|---|---|---|
+| Synthetic (regression) | 110 | none (rules only) | 94.4 % field accuracy overall | | | in CI |
+| CORD v2, test split | 100 | Ollama baseline | not run yet | not run yet | not run yet | pending |
+
+The CORD row is empty on purpose: it has to be measured on a machine with Ollama, Tesseract and access to Hugging Face, and a table of invented numbers would defeat the point of the benchmark. Run the commands above and paste the numbers from `benchmark/data/cord/results/latest.md`.
+
 **Read these numbers honestly.** The synthetic documents come from the same project that extracts them, so they measure the pipeline's logic, not its robustness to real-world layouts; treat them as an upper bound.
 
 **Your own documents:** put 15–20 anonymised files in `benchmark/real/` (git-ignored) and run
