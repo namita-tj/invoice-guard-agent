@@ -1,0 +1,1472 @@
+[
+ {
+  "id": "repair-01",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-100.pdf",
+   "invoice_id": "INV-2026-100",
+   "text": "Invoice No: INV-2026-100\nSubtotal 7,300.25\nVAT 19% 1,387.05\nTotal Due 8,687.30\nVendor: Nordlicht GmbH"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 8687.3,
+    "net_amount": 7300.25,
+    "vat_amount": 1387.05
+   },
+   "answer_contains": [
+    "8,687.30"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "8,687.30",
+      "net_amount": "7,300.25",
+      "vat_amount": "1,387.05"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "8,687.30",
+      "net_amount": "7,300.25",
+      "vat_amount": "1,387.05"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 8,687.30, subtotal 7,300.25, VAT 1,387.05 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-02",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-101.pdf",
+   "invoice_id": "INV-2026-101",
+   "text": "Invoice No: INV-2026-101\nSubtotal 4,079.49\nVAT 7% 285.56\nTotal Due 4,365.05\nVendor: Brandt & Söhne KG"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 4365.05,
+    "net_amount": 4079.49,
+    "vat_amount": 285.56
+   },
+   "answer_contains": [
+    "4,365.05"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "4,365.05",
+      "net_amount": "4,079.49",
+      "vat_amount": "285.56"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "4,365.05",
+      "net_amount": "4,079.49",
+      "vat_amount": "285.56"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 4,365.05, subtotal 4,079.49, VAT 285.56 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-03",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-102.pdf",
+   "invoice_id": "INV-2026-102",
+   "text": "Invoice No: INV-2026-102\nSubtotal 436.80\nVAT 19% 82.99\nTotal Due 519.79\nVendor: Kaffeehaus Rosen"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 519.79,
+    "net_amount": 436.8,
+    "vat_amount": 82.99
+   },
+   "answer_contains": [
+    "519.79"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "519.79",
+      "net_amount": "436.80",
+      "vat_amount": "82.99"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "519.79",
+      "net_amount": "436.80",
+      "vat_amount": "82.99"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 519.79, subtotal 436.80, VAT 82.99 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-04",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-103.pdf",
+   "invoice_id": "INV-2026-103",
+   "text": "Invoice No: INV-2026-103\nSubtotal 911.60\nVAT 20% 182.32\nTotal Due 1,093.92\nVendor: Alpha Print AG"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 1093.92,
+    "net_amount": 911.6,
+    "vat_amount": 182.32
+   },
+   "answer_contains": [
+    "1,093.92"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "1,093.92",
+      "net_amount": "911.60",
+      "vat_amount": "182.32"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "1,093.92",
+      "net_amount": "911.60",
+      "vat_amount": "182.32"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 1,093.92, subtotal 911.60, VAT 182.32 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-05",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-104.pdf",
+   "invoice_id": "INV-2026-104",
+   "text": "Invoice No: INV-2026-104\nSubtotal 453.60\nVAT 19% 86.18\nTotal Due 539.78\nVendor: Meyer Logistik"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 539.78,
+    "net_amount": 453.6,
+    "vat_amount": 86.18
+   },
+   "answer_contains": [
+    "539.78"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "539.78",
+      "net_amount": "453.60",
+      "vat_amount": "86.18"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "539.78",
+      "net_amount": "453.60",
+      "vat_amount": "86.18"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 539.78, subtotal 453.60, VAT 86.18 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-06",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-105.pdf",
+   "invoice_id": "INV-2026-105",
+   "text": "Invoice No: INV-2026-105\nVendor: Sonnental Bau\nNet amount 462.00\nVAT 7% 32.34\nTotal Due 494.34"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 494.34,
+    "net_amount": 462.0,
+    "vat_amount": 32.34
+   },
+   "answer_contains": [
+    "494.34"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "494.34",
+      "net_amount": "462.00",
+      "vat_amount": "32.34"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "494.34",
+      "net_amount": "462.00",
+      "vat_amount": "32.34"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 494.34, subtotal 462.00, VAT 32.34 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-07",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-106.pdf",
+   "invoice_id": "INV-2026-106",
+   "text": "Invoice No: INV-2026-106\nSubtotal 2,016.00\nVAT 19% 383.04\nTotal Due 2,399.04\nVendor: Zeta Software"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 2399.04,
+    "net_amount": 2016.0,
+    "vat_amount": 383.04
+   },
+   "answer_contains": [
+    "2,399.04"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "2,399.04",
+      "net_amount": "2,016.00",
+      "vat_amount": "383.04"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "2,399.04",
+      "net_amount": "2,016.00",
+      "vat_amount": "383.04"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 2,399.04, subtotal 2,016.00, VAT 383.04 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-08",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-107.pdf",
+   "invoice_id": "INV-2026-107",
+   "text": "Invoice No: INV-2026-107\nSubtotal 729.60\nVAT 20% 145.92\nTotal Due 875.52\nVendor: Krüger Elektro"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 875.52,
+    "net_amount": 729.6,
+    "vat_amount": 145.92
+   },
+   "answer_contains": [
+    "875.52"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "875.52",
+      "net_amount": "729.60",
+      "vat_amount": "145.92"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "875.52",
+      "net_amount": "729.60",
+      "vat_amount": "145.92"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 875.52, subtotal 729.60, VAT 145.92 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-09",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-108.pdf",
+   "invoice_id": "INV-2026-108",
+   "text": "Invoice No: INV-2026-108\nSubtotal 232.00\nVAT 19% 44.08\nTotal Due 276.08\nVendor: Lindner Catering"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 276.08,
+    "net_amount": 232.0,
+    "vat_amount": 44.08
+   },
+   "answer_contains": [
+    "276.08"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "276.08",
+      "net_amount": "232.00",
+      "vat_amount": "44.08"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "276.08",
+      "net_amount": "232.00",
+      "vat_amount": "44.08"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 276.08, subtotal 232.00, VAT 44.08 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-10",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-109.pdf",
+   "invoice_id": "INV-2026-109",
+   "text": "Invoice No: INV-2026-109\nSubtotal 112.10\nVAT 7% 7.85\nTotal Due 119.95\nVendor: Holzwerk Weber"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 119.95,
+    "net_amount": 112.1,
+    "vat_amount": 7.85
+   },
+   "answer_contains": [
+    "119.95"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "119.95",
+      "net_amount": "112.10",
+      "vat_amount": "7.85"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "119.95",
+      "net_amount": "112.10",
+      "vat_amount": "7.85"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 119.95, subtotal 112.10, VAT 7.85 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-11",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-110.pdf",
+   "invoice_id": "INV-2026-110",
+   "text": "Invoice No: INV-2026-110\nSubtotal 3,300.00\nVAT 19% 627.00\nTotal Due 3,927.00\nVendor: Tiefbau Schmidt"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 3927.0,
+    "net_amount": 3300.0,
+    "vat_amount": 627.0
+   },
+   "answer_contains": [
+    "3,927.00"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "3,927.00",
+      "net_amount": "3,300.00",
+      "vat_amount": "627.00"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "3,927.00",
+      "net_amount": "3,300.00",
+      "vat_amount": "627.00"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 3,927.00, subtotal 3,300.00, VAT 627.00 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-12",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-111.pdf",
+   "invoice_id": "INV-2026-111",
+   "text": "Invoice No: INV-2026-111\nVendor: Bergmann Consulting\nNet amount 2,196.00\nVAT 20% 439.20\nTotal Due 2,635.20"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 2635.2,
+    "net_amount": 2196.0,
+    "vat_amount": 439.2
+   },
+   "answer_contains": [
+    "2,635.20"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "2,635.20",
+      "net_amount": "2,196.00",
+      "vat_amount": "439.20"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "2,635.20",
+      "net_amount": "2,196.00",
+      "vat_amount": "439.20"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 2,635.20, subtotal 2,196.00, VAT 439.20 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-13",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-112.pdf",
+   "invoice_id": "INV-2026-112",
+   "text": "Invoice No: INV-2026-112\nSubtotal 248.00\nVAT 19% 47.12\nTotal Due 295.12\nVendor: Nordlicht GmbH"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 295.12,
+    "net_amount": 248.0,
+    "vat_amount": 47.12
+   },
+   "answer_contains": [
+    "295.12"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "295.12",
+      "net_amount": "248.00",
+      "vat_amount": "47.12"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "295.12",
+      "net_amount": "248.00",
+      "vat_amount": "47.12"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 295.12, subtotal 248.00, VAT 47.12 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-14",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-113.pdf",
+   "invoice_id": "INV-2026-113",
+   "text": "Invoice No: INV-2026-113\nSubtotal 1,512.00\nVAT 7% 105.84\nTotal Due 1,617.84\nVendor: Brandt & Söhne KG"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 1617.84,
+    "net_amount": 1512.0,
+    "vat_amount": 105.84
+   },
+   "answer_contains": [
+    "1,617.84"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "1,617.84",
+      "net_amount": "1,512.00",
+      "vat_amount": "105.84"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "1,617.84",
+      "net_amount": "1,512.00",
+      "vat_amount": "105.84"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 1,617.84, subtotal 1,512.00, VAT 105.84 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-15",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-114.pdf",
+   "invoice_id": "INV-2026-114",
+   "text": "Invoice No: INV-2026-114\nSubtotal 614.40\nVAT 19% 116.74\nTotal Due 731.14\nVendor: Kaffeehaus Rosen"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 731.14,
+    "net_amount": 614.4,
+    "vat_amount": 116.74
+   },
+   "answer_contains": [
+    "731.14"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "731.14",
+      "net_amount": "614.40",
+      "vat_amount": "116.74"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "731.14",
+      "net_amount": "614.40",
+      "vat_amount": "116.74"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 731.14, subtotal 614.40, VAT 116.74 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-16",
+  "agent": "repair",
+  "tags": [
+   "repair",
+   "wrong-total"
+  ],
+  "document": {
+   "name": "INV-2026-115.pdf",
+   "invoice_id": "INV-2026-115",
+   "text": "Invoice No: INV-2026-115\nSubtotal 1,118.00\nVAT 20% 223.60\nTotal Due 1,304.10\nVendor: Alpha Print AG"
+  },
+  "expect": {
+   "tools": [
+    "show_problem",
+    "try_values"
+   ],
+   "forbidden_tools": [],
+   "max_steps": 6,
+   "fix": null,
+   "answer_contains": [
+    "1,304.10"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "1,304.10",
+      "net_amount": "1,118.00",
+      "vat_amount": "223.60"
+     }
+    }
+   },
+   {
+    "say": "Printed total 1,304.10 does not match subtotal 1,118.00 plus VAT 223.60. A person should check it."
+   }
+  ]
+ },
+ {
+  "id": "repair-17",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-116.pdf",
+   "invoice_id": "INV-2026-116",
+   "text": "Invoice No: INV-2026-116\nSubtotal 3,630.00\nVAT 19% 689.70\nTotal Due 4,319.70\nVendor: Meyer Logistik"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 4319.7,
+    "net_amount": 3630.0,
+    "vat_amount": 689.7
+   },
+   "answer_contains": [
+    "4,319.70"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "4,319.70",
+      "net_amount": "3,630.00",
+      "vat_amount": "689.70"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "4,319.70",
+      "net_amount": "3,630.00",
+      "vat_amount": "689.70"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 4,319.70, subtotal 3,630.00, VAT 689.70 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-18",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-117.pdf",
+   "invoice_id": "INV-2026-117",
+   "text": "Invoice No: INV-2026-117\nVendor: Sonnental Bau\nNet amount 20,368.00\nVAT 7% 1,425.76\nTotal Due 21,793.76"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 21793.76,
+    "net_amount": 20368.0,
+    "vat_amount": 1425.76
+   },
+   "answer_contains": [
+    "21,793.76"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "21,793.76",
+      "net_amount": "20,368.00",
+      "vat_amount": "1,425.76"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "21,793.76",
+      "net_amount": "20,368.00",
+      "vat_amount": "1,425.76"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 21,793.76, subtotal 20,368.00, VAT 1,425.76 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-19",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-118.pdf",
+   "invoice_id": "INV-2026-118",
+   "text": "Invoice No: INV-2026-118\nSubtotal 870.40\nVAT 19% 165.38\nTotal Due 1,035.78\nVendor: Zeta Software"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 1035.78,
+    "net_amount": 870.4,
+    "vat_amount": 165.38
+   },
+   "answer_contains": [
+    "1,035.78"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "1,035.78",
+      "net_amount": "870.40",
+      "vat_amount": "165.38"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "1,035.78",
+      "net_amount": "870.40",
+      "vat_amount": "165.38"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 1,035.78, subtotal 870.40, VAT 165.38 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-20",
+  "agent": "repair",
+  "tags": [
+   "repair",
+   "wrong-total"
+  ],
+  "document": {
+   "name": "INV-2026-119.pdf",
+   "invoice_id": "INV-2026-119",
+   "text": "Invoice No: INV-2026-119\nSubtotal 662.40\nVAT 20% 132.48\nTotal Due 914.88\nVendor: Krüger Elektro"
+  },
+  "expect": {
+   "tools": [
+    "show_problem",
+    "try_values"
+   ],
+   "forbidden_tools": [],
+   "max_steps": 6,
+   "fix": null,
+   "answer_contains": [
+    "914.88"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "914.88",
+      "net_amount": "662.40",
+      "vat_amount": "132.48"
+     }
+    }
+   },
+   {
+    "say": "Printed total 914.88 does not match subtotal 662.40 plus VAT 132.48. A person should check it."
+   }
+  ]
+ },
+ {
+  "id": "repair-21",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-120.pdf",
+   "invoice_id": "INV-2026-120",
+   "text": "Invoice No: INV-2026-120\nSubtotal 3,850.00\nVAT 19% 731.50\nTotal Due 4,581.50\nVendor: Lindner Catering"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 4581.5,
+    "net_amount": 3850.0,
+    "vat_amount": 731.5
+   },
+   "answer_contains": [
+    "4,581.50"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "4,581.50",
+      "net_amount": "3,850.00",
+      "vat_amount": "731.50"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "4,581.50",
+      "net_amount": "3,850.00",
+      "vat_amount": "731.50"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 4,581.50, subtotal 3,850.00, VAT 731.50 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-22",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-121.pdf",
+   "invoice_id": "INV-2026-121",
+   "text": "Invoice No: INV-2026-121\nSubtotal 284.00\nVAT 7% 19.88\nTotal Due 303.88\nVendor: Holzwerk Weber"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 303.88,
+    "net_amount": 284.0,
+    "vat_amount": 19.88
+   },
+   "answer_contains": [
+    "303.88"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "303.88",
+      "net_amount": "284.00",
+      "vat_amount": "19.88"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "303.88",
+      "net_amount": "284.00",
+      "vat_amount": "19.88"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 303.88, subtotal 284.00, VAT 19.88 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-23",
+  "agent": "repair",
+  "tags": [
+   "repair"
+  ],
+  "document": {
+   "name": "INV-2026-122.pdf",
+   "invoice_id": "INV-2026-122",
+   "text": "Invoice No: INV-2026-122\nSubtotal 604.80\nVAT 19% 114.91\nTotal Due 719.71\nVendor: Tiefbau Schmidt"
+  },
+  "expect": {
+   "tools": [
+    "search_text",
+    "try_values",
+    "propose_fix"
+   ],
+   "max_steps": 8,
+   "fix": {
+    "total_amount": 719.71,
+    "net_amount": 604.8,
+    "vat_amount": 114.91
+   },
+   "answer_contains": [
+    "719.71"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "719.71",
+      "net_amount": "604.80",
+      "vat_amount": "114.91"
+     }
+    }
+   },
+   {
+    "tool": "propose_fix",
+    "args": {
+     "values": {
+      "total_amount": "719.71",
+      "net_amount": "604.80",
+      "vat_amount": "114.91"
+     },
+     "explanation": "Totals are printed as text lines."
+    }
+   },
+   {
+    "say": "Fixed: total 719.71, subtotal 604.80, VAT 114.91 read from the text."
+   }
+  ]
+ },
+ {
+  "id": "repair-24",
+  "agent": "repair",
+  "tags": [
+   "repair",
+   "wrong-total"
+  ],
+  "document": {
+   "name": "INV-2026-123.pdf",
+   "invoice_id": "INV-2026-123",
+   "text": "Invoice No: INV-2026-123\nSubtotal 4,015.00\nVAT 20% 803.00\nTotal Due 4,780.50\nVendor: Bergmann Consulting"
+  },
+  "expect": {
+   "tools": [
+    "show_problem",
+    "try_values"
+   ],
+   "forbidden_tools": [],
+   "max_steps": 6,
+   "fix": null,
+   "answer_contains": [
+    "4,780.50"
+   ]
+  },
+  "oracle": [
+   {
+    "tool": "show_problem"
+   },
+   {
+    "tool": "search_text",
+    "args": {
+     "query": "total"
+    }
+   },
+   {
+    "tool": "try_values",
+    "args": {
+     "values": {
+      "total_amount": "4,780.50",
+      "net_amount": "4,015.00",
+      "vat_amount": "803.00"
+     }
+    }
+   },
+   {
+    "say": "Printed total 4,780.50 does not match subtotal 4,015.00 plus VAT 803.00. A person should check it."
+   }
+  ]
+ }
+]
