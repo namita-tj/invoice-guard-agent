@@ -339,6 +339,8 @@ python main.py --path ~/Downloads --provider anthropic                   # paid:
 
 The same settings can come from `IDP_LLM_PROVIDER`, `IDP_LLM_MODEL` and `IDP_ALLOW_CLOUD_SENSITIVE`. With a hosted model, **sensitive documents stay local**: they are classified by memory and rules, the repair and schema agents skip them, and the corpus and action agents (which read every record) refuse to run, unless you pass `--allow-cloud-sensitive`. Every model call is logged to `logs/llm_calls.jsonl` with tokens, latency and an estimated cost (Anthropic list prices built in; set `IDP_LLM_PRICE="<in>,<out>"` in US$ per million tokens for others).
 
+**Optional: trace runs in Langfuse.** Off by default. `pip install -e ".[tracing]"`, then set `IDP_LANGFUSE=1`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOST`. Each document becomes one trace with classify, extract and agent spans and every model call under them. Setup (Docker or free cloud) in [docs/tracing.md](docs/tracing.md).
+
 **3. Preview, then process for real**
 
 ```bash
