@@ -89,21 +89,36 @@ def _pipeline():
     return extraction, engine, extract_invoice_fields, classify_file, extract_text
 
 
-def process(path: Path, with_llm: bool, history: list[dict] | None = None, memory=None) -> dict:
+LLM_STATS = {"calls": 0, "failures": 0}  # classifier calls in this run, so a dead model cannot pass silently
+
+
+def process(path: Path, with_llm: bool, history: list[dict] | None = None, memory=None,
+            vision: bool = False) -> dict:
     extraction, engine, _, classify_file, _ = _pipeline()
+    import src.classifier as classifier
+
     file_obs = {"name": path.name, "path": str(path), "extension": path.suffix.lower(),
                 "size_bytes": path.stat().st_size}
-    with contextlib.redirect_stdout(io.StringIO()):
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        original = classifier._call_llm
         if not with_llm:
-            import src.classifier as classifier
-            original, classifier._call_llm = classifier._call_llm, lambda _obs: None
+            classifier._call_llm = lambda _obs: None
+        else:
+            def counted(obs):
+                LLM_STATS["calls"] += 1
+                answer = original(obs)
+                LLM_STATS["failures"] += answer is None
+                return answer
+            classifier._call_llm = counted
         try:
             classification = classify_file(file_obs)
         finally:
-            if not with_llm:
-                classifier._call_llm = original
+            classifier._call_llm = original
         extraction.attach_invoice_fields(file_obs, classification)
         extraction.attach_document_fields(file_obs, classification)
+        if vision:
+            extraction.attach_vision_fields(file_obs, classification)
         extraction.attach_duplicates(file_obs, classification, history=history if history is not None else [])
         if memory is not None:
             extraction.apply_memory(classification, memory)
@@ -119,7 +134,16 @@ def process(path: Path, with_llm: bool, history: list[dict] | None = None, memor
         fields, status = record["fields"], record["status"]
     else:
         record, fields, status = None, {}, None
+    skipped = [line.strip() for line in printed.getvalue().splitlines() if "Vision" in line]
+    extracted = [k for k, v in fields.items() if v not in (None, "")]
+    sources = (record or {}).get("field_sources") or {}
+    checks = (record or {}).get("checks") or ((record or {}).get("reconciliation") or {}).get("checks") or []
     return {
+        "vision_used": "vision" in classification,
+        "vision_skipped": skipped,
+        "fields_extracted": len(extracted),
+        "fields_with_source": sum(1 for k in extracted if sources.get(k, {}).get("method")),
+        "checks_run": len(checks),
         "predicted_type": predicted_type,
         "fields": fields,
         "line_items": len(record["line_items"]) if record else 0,
@@ -195,11 +219,15 @@ def score(rows: list[dict]) -> dict:
         "review_precision": _ratio(tp, tp + fp),
         "review_recall": _ratio(tp, tp + fn),
         "false_reviews": fp,
+        "provenance_coverage": _ratio(sum(r["fields_with_source"] for r in rows),
+                                      sum(r["fields_extracted"] for r in rows)),
+        "check_coverage": _ratio(sum(r["checks_run"] > 0 for r in rows if r["extracted"]),
+                                 sum(r["extracted"] for r in rows)),
     }
 
 
 def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, ...] = (),
-             allow_unverified: bool = False) -> dict:
+             allow_unverified: bool = False, vision: bool = False) -> dict:
     import src.memory as memory
     from src.idp_memory import Memory
     from src.tables import clear_cache
@@ -225,13 +253,19 @@ def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, .
                     continue
                 clear_cache()
                 path = corpus / label["file"]
-                result = process(path, with_llm, history, vendor_memory)
+                result = process(path, with_llm, history, vendor_memory, vision)
                 history.append(result["history_entry"])
                 truth = label["truth"]
                 rows.append({
                     **{k: label[k] for k in ("file", "doc_type", "lang", "fmt", "layout", "injected_error",
                                              "expect_review", "line_items")},
                     "predicted_type": result["predicted_type"],
+                    "vision_used": result["vision_used"],
+                    "vision_skipped": result["vision_skipped"],
+                    "fields_extracted": result["fields_extracted"],
+                    "fields_with_source": result["fields_with_source"],
+                    "checks_run": result["checks_run"],
+                    "extracted": result["predicted_type"] != "unknown" and result["fields_extracted"] > 0,
                     "status": result["status"],
                     "needs_review": result["needs_review"],
                     "review_reasons": result["review_reasons"],
@@ -263,6 +297,11 @@ def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, .
     return {
         "corpus": str(corpus),
         "with_llm": with_llm,
+        "vision": vision,
+        "llm_calls": LLM_STATS["calls"],
+        "llm_failures": LLM_STATS["failures"],
+        "vision_documents": sum(r["vision_used"] for r in rows),
+        "vision_skipped": sum(bool(r["vision_skipped"]) for r in rows),
         "seconds": seconds,
         "overall": score(rows),
         "slices": slices,
@@ -290,7 +329,8 @@ def to_markdown(result: dict) -> str:
     lines = [
         "# Extraction benchmark",
         "",
-        f"{o['documents']} documents · LLM {'on' if result['with_llm'] else 'off'} · {result['seconds']} s",
+        f"{o['documents']} documents · LLM {'on' if result['with_llm'] else 'off'}"
+        f"{' · vision on' if result.get('vision') else ''} · {result['seconds']} s",
         "",
         "| Metric | Result |",
         "|---|---|",
@@ -307,8 +347,16 @@ def to_markdown(result: dict) -> str:
         f"| Changed bank details caught / false memory alerts | {_pct(o['bank_changes_caught'])} / "
         f"{o['false_memory_alerts']} |",
         f"| Review precision / recall | {_pct(o['review_precision'])} / {_pct(o['review_recall'])} |",
+        f"| Provenance coverage (extracted fields that record their source) | {_pct(o['provenance_coverage'])} |",
+        f"| Check coverage (extracted documents with at least one arithmetic check run) | "
+        f"{_pct(o['check_coverage'])} |",
         "",
     ]
+    if result["with_llm"]:
+        lines[2:2] = [f"Classifier model calls: {result['llm_calls']}, failed: {result['llm_failures']}", ""]
+    if result.get("vision"):
+        lines[2:2] = [f"Vision model read {result['vision_documents']} documents; "
+                      f"{result['vision_skipped']} were skipped because the model failed", ""]
     for key, title in (("doc_type", "By document type"), ("fmt", "By file format"), ("lang", "By language")):
         lines += [f"## {title}", "",
                   "| Slice | Docs | Type ok | Fields (pipeline) | Fields (text only) | Verified | Errors caught | False reviews |",
@@ -327,6 +375,41 @@ def to_markdown(result: dict) -> str:
     return "\n".join(lines)
 
 
+def preflight(with_llm: bool, vision: bool, needs_ocr: bool) -> None:
+    """Stop before a long run when OCR or the model is not working: a dead dependency must not look like 0 %."""
+    problems = []
+    if needs_ocr or vision:
+        try:
+            import pytesseract
+
+            pytesseract.get_tesseract_version()
+        except Exception as exc:
+            problems.append(f"Tesseract OCR is not usable ({str(exc)[:80]}). Photographed receipts have no text "
+                            "layer, so every field would be missed. Install it and put it on PATH.")
+    if with_llm or vision:
+        import os
+        import urllib.request
+
+        from src import llm
+
+        settings = llm.current()
+        if settings.provider == "ollama":
+            url = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+            try:
+                tags = json.load(urllib.request.urlopen(f"{url}/api/tags", timeout=5))
+                have = {m["name"] for m in tags.get("models", [])}
+                wanted = [(settings.model, "classifier")] if with_llm else []
+                if vision:
+                    wanted.append((settings.for_vision().model, "vision"))
+                for model, role in wanted:
+                    if model and not any(h == model or h.startswith(model + ":") for h in have):
+                        problems.append(f"Ollama has no {role} model '{model}' (run: ollama pull {model}).")
+            except Exception as exc:
+                problems.append(f"Ollama is not reachable at {url} ({str(exc)[:80]}).")
+    if problems:
+        raise SystemExit("Benchmark not started:\n  - " + "\n  - ".join(problems))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--corpus", help="folder with documents and labels.json (default: generate one)")
@@ -335,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--n", type=int, default=20, help="synthetic documents per type (default 20)")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--with-llm", action="store_true", help="let the classifier call Ollama")
+    parser.add_argument("--vision", action="store_true",
+                        help="read photos and scans with the vision model (default: local Ollama qwen2.5vl)")
+    parser.add_argument("--vision-model", help="override the vision model, e.g. qwen2.5vl:3b")
     parser.add_argument("--exclude-format", action="append", default=[],
                         help="skip a format, e.g. pdf_borderless (repeatable)")
     parser.add_argument("--allow-unverified", action="store_true",
@@ -350,14 +436,24 @@ def main(argv: list[str] | None = None) -> int:
         from benchmark.datasets import dataset_path
 
         args.corpus = str(dataset_path(args.dataset))
+    if args.vision:
+        from src import llm
+
+        llm.configure(vision_model=args.vision_model)
+    preflight(with_llm=args.with_llm, vision=args.vision, needs_ocr=bool(args.dataset))
 
     with tempfile.TemporaryDirectory() as tmp:
         corpus = Path(args.corpus) if args.corpus else Path(tmp)
         if not args.corpus:
             build_corpus(corpus, n=args.n, seed=args.seed)
         result = evaluate(corpus, with_llm=args.with_llm, exclude_formats=tuple(args.exclude_format),
-                          allow_unverified=args.allow_unverified)
+                          allow_unverified=args.allow_unverified, vision=args.vision)
 
+    if args.with_llm and result["llm_calls"] and result["llm_failures"] == result["llm_calls"]:
+        print(f"ERROR: all {result['llm_calls']} classifier model calls failed; this run measured the rules, "
+              "not the model.", file=sys.stderr)
+    elif args.with_llm and result["llm_failures"]:
+        print(f"WARNING: {result['llm_failures']} of {result['llm_calls']} classifier calls failed.", file=sys.stderr)
     out = Path(args.out)
     if args.corpus and args.out == str(RESULTS_DIR):
         out = Path(args.corpus) / "results"  # keep real-document results next to the documents
