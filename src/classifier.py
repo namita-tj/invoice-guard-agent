@@ -12,7 +12,7 @@ import time
 
 from pydantic import BaseModel, Field
 
-from src import llm
+from src import guardrails, llm
 from src.entities import extract_entities
 from src.extractor import extract_text
 from src.logger import get_logger
@@ -73,6 +73,7 @@ def _rule_based_classify(file_obs: dict) -> dict:
 
 PROMPT_TEMPLATE = """You are an enterprise document classifier.
 Classify this document based on its filename AND content.
+{notice}
 
 Categories: {categories}
 
@@ -103,7 +104,7 @@ Respond ONLY with valid JSON:
 def _escape_prompt_template(template: str) -> str:
     escaped = template.replace("{", "{{").replace("}", "}}")
     for variable in ("categories", "name", "extension", "size_kb", "content", "entities", "tables",
-                     "format_instructions"):
+                     "format_instructions", "notice"):
         escaped = escaped.replace("{{" + variable + "}}", "{" + variable + "}")
     return escaped
 
@@ -119,14 +120,15 @@ def _call_llm(file_obs: dict) -> dict | None:
         size_kb = round(file_obs.get("size_bytes", 0) / 1024, 1)
         prompt = PromptTemplate(
             template=_escape_prompt_template(PROMPT_TEMPLATE),
-            input_variables=["categories", "name", "extension", "size_kb", "content", "entities", "tables"],
+            input_variables=["categories", "name", "extension", "size_kb", "content", "entities", "tables", "notice"],
         )
         chain = prompt | llm.structured_model(ClassificationOutput, settings, timeout=30)
         result = chain.invoke({
             "name": file_obs["name"],
             "extension": file_obs["extension"],
             "size_kb": size_kb,
-            "content": file_obs.get("content", ""),
+            "content": guardrails.fence(file_obs.get("content", "")),
+            "notice": guardrails.UNTRUSTED_NOTICE,
             "entities": json.dumps(file_obs.get("entities", {}), indent=2),
             "tables": describe_tables(file_obs.get("table_signals") or {}),
             "categories": ", ".join(VALID_CATEGORIES),
@@ -135,6 +137,7 @@ def _call_llm(file_obs: dict) -> dict | None:
         if result.get("parsing_error") or result.get("parsed") is None:
             raise ValueError(f"unusable answer: {result.get('parsing_error')}")
         parsed = result["parsed"].model_dump()
+        parsed["suggested_filename"] = guardrails.safe_filename(parsed.get("suggested_filename", ""))
         llm.record_call("classify", settings, raw, started, document=file_obs["name"])
 
         if parsed.get("category") not in VALID_CATEGORIES:
@@ -237,6 +240,11 @@ def classify_file(file_obs: dict) -> dict:
         except (TypeError, ValueError):
             confidence = 0.8
 
+        findings = guardrails.scan(content)
+        if findings:
+            confidence = guardrails.cap_confidence(confidence, findings)
+            evidence["guardrails"] = {"prompt_injection": findings, "confidence_capped_at": guardrails.INJECTION_CAP}
+            log.warning("%s contains text that tries to instruct the model (%s)", file_obs["name"], ", ".join(findings))
         evidence["candidates"] = [
             {"method": "llm", "category": category, "confidence": confidence},
             *candidates,

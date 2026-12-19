@@ -297,3 +297,28 @@ def record_call(purpose: str, settings: LLMSettings, message: Any, started: floa
     except OSError:
         pass
     return entry
+
+
+def cost_by_document(path=None) -> dict[str, dict]:
+    """Calls, tokens and estimated US$ per document, summed from the call log (for eval results)."""
+    totals: dict[str, dict] = {}
+    try:
+        if path is None:
+            from src.idp_store import log_dir
+
+            path = log_dir() / "llm_calls.jsonl"
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return totals
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        row = totals.setdefault(entry.get("document") or "(none)",
+                                {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0})
+        row["calls"] += 1
+        row["input_tokens"] += entry.get("input_tokens", 0)
+        row["output_tokens"] += entry.get("output_tokens", 0)
+        row["cost_usd"] = round(row["cost_usd"] + (entry.get("cost_usd") or 0.0), 6)
+    return totals
