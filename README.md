@@ -2,9 +2,13 @@
 
 # 🧾 Local IDP Agent
 
-A local **intelligent document processing (IDP)** agent. Point it at a folder and it works out what each document is, pulls structured data out of its tables, checks that the numbers add up, remembers what each vendor normally looks like, sends doubtful documents to a human, and files everything into tidy folders with an audit trail you can undo.
+**Accounts-payable automation for small businesses.** Drop in a folder of supplier invoices, receipts and bank statements. The agent reads them, checks that the numbers add up, **catches duplicate invoices and changed bank details** (the classic invoice-fraud pattern), sends anything doubtful to a person, and files the rest with an audit trail you can undo.
 
-The core is deterministic and fast. **Four agents**, each defined in a Markdown file with a role and enforced permissions, step in where judgment helps: repairing misread documents, drafting schemas for new document types, answering questions across your documents, and preparing follow-ups. Everything runs on your machine: the agents and the classifier use a **local LLM (Llama 3.2 via Ollama)** and tables are read by [table-rag](https://github.com/namita-tj/table-rag), so document contents never leave the computer.
+It is built on one principle: **reliable, explainable, useful.**
+
+- **Reliable.** The core is deterministic. A model's answer counts only if every value is printed in the document and the arithmetic checks pass. A document cannot talk the agent into anything: its text is treated as data, never as instructions.
+- **Explainable.** Every field records where it came from (table row, text, OCR, model) and a confidence. Every decision to file or hold a document has stated reasons, an audit log and `--undo`.
+- **Useful.** It runs on your own machine by default (Ollama), works with free hosted models (Groq, OpenRouter, Gemini) when you choose, and costs per document are logged.
 
 ```bash
 python main.py --path ~/Downloads                 # dry run: classify, extract, check — nothing moves
@@ -13,9 +17,41 @@ python main.py --report documents --export documents.csv
 python main.py --ask "Which invoices are still unpaid?"    # corpus agent
 ```
 
-**Supported document types:** invoices, receipts, bank statements and payslips (English and German), from PDF, DOCX, XLSX and CSV. Each type is a short YAML schema, so adding another one is configuration rather than code.
+**Supported document types:** invoices, receipts, bank statements and payslips (English and German), from PDF, DOCX, XLSX, CSV and (with `--vision`) photos and scans. Each type is a short YAML schema, so adding another one is configuration rather than code.
 
-**Measured, not claimed:** on a 110-document labelled benchmark the pipeline extracts **94.4 %** of fields correctly (**100 %** on ruled-table PDFs, DOCX, XLSX and CSV) against **43.3 %** for the same regex without table structure, catches **every** deliberately injected error, duplicate and changed bank account with **no false alarms**, and recognises every document's type with the LLM switched off. [Details below](#-evaluation).
+## ✨ Features
+
+- **Table-grounded extraction** with per-field provenance and confidence ([table-rag](https://github.com/namita-tj/table-rag)), plus arithmetic, IBAN and schema checks.
+- **Fraud and duplicate detection:** identical and re-sent invoices, and vendor memory that flags a changed IBAN or currency.
+- **Human in the loop:** `--feedback` review, learned label words, undo.
+- **Four permissioned agents** defined in Markdown (repair, schema, corpus, action); fixes are accepted only when verified.
+- **Multi-provider LLMs:** Ollama (default), Groq, OpenRouter and Google free tiers; Anthropic and OpenAI optional. Structured output, and per-call tokens, latency and cost logged.
+- **Vision model extraction** (`--vision`) for photos and scans, with values verified against OCR.
+- **Guardrails:** prompt-injection fencing and scanning, output validation, sensitive documents kept local.
+- **MCP server** (`idp-mcp`) for Claude Desktop and other clients, read-only by default.
+- **Evals and tracing:** 60 scored agent cases with an optional LLM judge; optional Langfuse traces.
+- **Benchmarks in CI:** a 110-document synthetic regression set and the public CORD receipt dataset.
+
+## 🛠️ Tech stack
+
+| Area | Used |
+|---|---|
+| Language, packaging | Python 3.11+, pydantic, pyproject, ruff, mypy, pytest, GitHub Actions |
+| Documents | table-rag (tables), PyMuPDF, python-docx, openpyxl, Tesseract OCR |
+| Models | Ollama (Llama 3.2, Qwen2.5-VL), LangChain providers: Groq, OpenRouter, Google, Anthropic, OpenAI |
+| Agents and tools | Markdown-defined agents with an enforced runtime, MCP (official Python SDK) |
+| Quality | Labelled benchmark, CORD dataset, agent evals with LLM judge, Langfuse tracing |
+
+## 📊 Results at a glance
+
+| Test | Documents | Setup | Result | Status |
+|---|---|---|---|---|
+| Synthetic regression | 110 | rules only, no LLM | **94.4 %** field accuracy, 100 % of injected errors, duplicates and changed IBANs caught, 0 false alarms | measured, gated in CI |
+| CORD v2 receipts (public) | 100 | Ollama baseline | total, VAT, line-item count | **pending** |
+| CORD v2 receipts, `--vision` | 100 | vision model | total, VAT, line-item count | **pending** |
+| Agent evals | 60 cases | scripted model (`--fake`) | CI check | measured; real-model comparison **pending** |
+
+[Details below](#-evaluation). The synthetic set is generated by this project, so read it as an upper bound.
 
 ![Demo: the agent processing a Downloads folder](docs/images/demo.gif)
 
@@ -341,7 +377,7 @@ Default categories: Documents, Images, Code, Archives, Installers, Videos, Audio
 
 Requires **Python 3.11+** (the same as table-rag, which the agent imports directly).
 
-**1. Install the package**
+**1. Install the package** (Windows: in PowerShell run `py -3.12 -m venv .venv; .\.venv\Scripts\Activate.ps1` first, and install [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) for OCR)
 
 ```bash
 pip install -e ".[dev]"     # or: pip install -e .   (without the test and lint tools)
@@ -390,6 +426,8 @@ python main.py --path ~/Downloads
 python main.py --path ~/Downloads --move --feedback
 ```
 
+Windows PowerShell: `python main.py --path $HOME\Downloads`, then add `--move --feedback` when the dry run looks right.
+
 ---
 
 ## ⚙️ Commands
@@ -404,7 +442,8 @@ python main.py --path ~/Downloads --move --feedback
 | `--review` | List documents waiting for human review |
 | `--report NAME` | `documents`, `invoices`, `spend-by-vendor`, `vat-summary`, `review` or `payments` |
 | `--agents` | Let the repair and schema agents work on documents that need them (needs Ollama) |
-| `--provider NAME` | `ollama` (default, local), `anthropic`, `openai` or `google` |
+| `--provider NAME` | `ollama` (default, local), `groq`, `openrouter`, `google`, `anthropic` or `openai` |
+| `--vision` | Read photos, scans and table-less documents with a vision model (`--vision-provider`, `--vision-model`) |
 | `--model NAME` | Model for that provider (default `llama3.2` for Ollama, `claude-opus-5-5` for Anthropic) |
 | `--allow-cloud-sensitive` | Let a hosted model see sensitive documents (bank statements, payslips, IBANs) |
 | `--agent-model NAME` | A different model for the agents than for the classifier (or `$IDP_AGENT_MODEL`) |
@@ -508,7 +547,7 @@ Unit tests use a fake `tablerag` module, so they need neither Ollama nor table-r
 
 ## 🔭 Limitations and next steps
 
-- **Borderless tables:** table-rag reads ruled tables. Tables without lines, scans and photos fall back to text and score about 48 % on fields. Receipt photos (JPG/PNG) are not read yet.
+- **Borderless tables:** table-rag reads ruled tables. Tables without lines, scans and photos fall back to text and score about 48 % on fields. `--vision` is meant to cover these; its accuracy on CORD is still pending.
 - **Single-row tables:** table-rag versions before pipeline version 2 drop a table with only one row (it is read as a header). The agent recovers such values from the PDF's raw text layer; newer table-rag keeps them as data.
 - **Synthetic evaluation:** the benchmark is generated by this project. Real, anonymised documents are needed for an honest accuracy figure.
 - **Agents not yet measured with a real model:** every agent rule is tested with a scripted model, but the repair agent's before/after effect with a real local model (`python main.py --agents` on the benchmark corpus) is not published yet. Small local models can be unreliable at tool calling; the verification rules keep that from causing wrong values, but it limits how much they fix.
