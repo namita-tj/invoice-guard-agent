@@ -12,7 +12,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[2]
-W, H = 1400, 730
+W, H = 1400, 820
 FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 THEMES = {
@@ -60,10 +60,13 @@ class Svg:
             for name in ("line", "memory", "human"))
         return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
                 f'role="img" aria-labelledby="t d" font-family="{FONT}"><title id="t">Invoice Guard Agent architecture'
-                f'</title><desc id="d">A deterministic pipeline (files, tables, classify, extract, checks, file and '
-                f'audit) feeds a search index and reports. Documents in doubt go to the repair agent and then to a '
-                f'person. Memory holds vendor profiles, learned labels and document history and is written only by '
-                f'verified documents and people. Four Markdown-defined agents run on a local model.</desc>'
+                f'</title><desc id="d">A deterministic pipeline (files, tables, classify, extract, guardrails and checks, file and '
+                f'audit) feeds a search index and reports. Scanned documents take a vision model path into extraction. '
+                f'Documents in doubt go to the repair agent and then to a person. Memory holds vendor profiles, learned '
+                f'labels and document history and is written only by verified documents and people. Four '
+                f'Markdown-defined agents call models through a provider layer: Ollama by default, or Groq, OpenRouter, '
+                f'Gemini, Claude or OpenAI. An MCP server exposes the pipeline to clients. Langfuse traces and evals '
+                f'observe the whole system.</desc>'
                 f'<defs>{markers}</defs><rect width="{W}" height="{H}" rx="14" fill="{self.t["surface"]}"/>'
                 + "".join(self.parts) + "</svg>\n")
 
@@ -72,15 +75,15 @@ def draw(theme: str) -> str:
     s = Svg(theme)
     s.text(40, 44, "Invoice Guard Agent — architecture", size=20, weight=700)
     s.text(40, 68, "Deterministic where it can be, agents where judgment helps, a person where it matters. "
-                   "Everything runs locally.", size=13, color="muted")
+                   "Local by default; hosted models are opt-in.", size=13, color="muted")
 
     # 1 · pipeline
     s.text(40, 100, "1   PIPELINE — every document, fast, no model needed", size=11, weight=700, color="muted")
     steps = [("Files", ["PDF · DOCX", "XLSX · CSV"]),
              ("Tables", ["table-rag (PDF)", "rows · pages"]),
              ("Classify", ["memory · LLM · rules", "+ table layout"]),
-             ("Extract", ["YAML schema", "per document type"]),
-             ("Checks", ["arithmetic · IBAN", "duplicates · memory"]),
+             ("Extract", ["YAML schema", "text or --vision"]),
+             ("Guardrails + checks", ["injection scan · schema", "math · IBAN · memory"]),
              ("File & audit", ["Organised/ · log", "undo"])]
     bw, gap = 160, 36
     xs = [40 + i * (bw + gap) for i in range(6)]
@@ -98,7 +101,13 @@ def draw(theme: str) -> str:
     s.arrow([(xs[5] + bw, 182), (ox - gap / 2, 182), (ox - gap / 2, 249), (ox - 2, 249)])
 
     # 2 · doubt
-    s.text(xs[4] - gap - 8, 287, "2   WHEN IN DOUBT", size=11, weight=700, color="muted", anchor="end")
+    s.text(xs[1], 290, "2   ENTRY · VISION · WHEN IN DOUBT", size=11, weight=700, color="muted")
+    s.box(xs[0], 248, bw, 76, "MCP server", ["idp-mcp · read-only default", "Claude Desktop, Claude Code"],
+          accent="human")
+    s.arrow([(xs[0] + 80, 248), (xs[0] + 80, 196)], "process_document", (xs[0] + 88, 226), anchor="start",
+            color="human")
+    s.box(xs[3], 248, bw, 76, "Vision model (VLM)", ["scans and photos", "--vision · same checks"], accent="agent")
+    s.arrow([(xs[3] + 80, 248), (xs[3] + 80, 196)], "no text layer", (xs[3] + 88, 226), anchor="start")
     s.box(xs[4], 248, bw, 76, "Repair agent", ["printed values only", "checks must pass"], accent="agent")
     s.box(xs[5], 248, bw, 76, "You review", ["accept or correct", "--feedback"], accent="human")
     s.arrow([(xs[4] + 80, 196), (xs[4] + 80, 246)], "doubt", (xs[4] + 88, 226), anchor="start")
@@ -117,8 +126,10 @@ def draw(theme: str) -> str:
         "Learned label words: a label you corrected twice becomes a rule",
         "Document history: duplicates · invoice ↔ payment matching",
         "Written only by verified documents and by you — never by an agent or by document text"], accent="memory")
+    s.box(ox, 364, 150, 132, "Observability", ["Langfuse traces", "every step and call", "60 eval cases", "CORD benchmark"],
+          accent="output", title_size=13)
     lane = xs[4] - gap / 2
-    s.arrow([(40 + mw, 392), (lane, 392), (lane, 180), (xs[4] - 2, 180)], "compare", (lane - 8, 330),
+    s.arrow([(40 + mw, 392), (lane, 392), (lane, 180), (xs[4] - 2, 180)], "compare", (lane - 8, 342),
             color="memory", anchor="end")
     s.arrow([(xs[5] + 80, 326), (xs[5] + 80, 460), (40 + mw + 2, 460)],
             "learns from verified documents and from you", ((40 + mw + xs[5] + 80) / 2, 452), dashed=True,
@@ -135,14 +146,21 @@ def draw(theme: str) -> str:
     cw = (W - 80 - 3 * 16) / 4
     for i, (title, lines) in enumerate(cards):
         s.box(40 + i * (cw + 16), 544, cw, 100, f"{title} agent", lines, accent="agent")
-    s.text(40, 680, "Without Ollama the agents are skipped and everything above still works. "
+    s.text(40, 672, "5   LLM PROVIDER LAYER — one switch (--provider, --model); hosted models never see sensitive "
+                    "documents unless --allow-cloud-sensitive", size=11, weight=700, color="muted")
+    provs = [("Ollama", "local · default"), ("Groq", "hosted"), ("OpenRouter", "hosted"),
+             ("Gemini", "hosted"), ("Claude", "hosted"), ("OpenAI", "hosted")]
+    pw = (W - 80 - 5 * 12) / 6
+    for i, (name, note) in enumerate(provs):
+        s.box(40 + i * (pw + 12), 684, pw, 50, name, [note], accent="pipeline" if i else "memory", title_size=13)
+    s.text(40, 766, "Without a model the agents are skipped and the deterministic pipeline still works. "
                     "No agent can write to memory, move files or send anything.", size=12, color="muted")
-    s.text(40, 704, "Legend:", size=11, weight=700, color="muted")
+    s.text(40, 792, "Legend:", size=11, weight=700, color="muted")
     for i, (name, label) in enumerate((("pipeline", "deterministic step"), ("agent", "agent"),
                                        ("human", "you"), ("memory", "memory"), ("output", "output"))):
         x = 100 + i * 150
-        s.add(f'<rect x="{x}" y="694" width="12" height="12" rx="3" fill="{s.t[name]}"/>')
-        s.text(x + 18, 704, label, size=11, color="muted")
+        s.add(f'<rect x="{x}" y="782" width="12" height="12" rx="3" fill="{s.t[name]}"/>')
+        s.text(x + 18, 792, label, size=11, color="muted")
     return s.render()
 
 
