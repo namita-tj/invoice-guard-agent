@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from extractors import engine
+from src import llm
 from src.actor import act, summarise_actions
 from src.agents import pipeline as agents
 from src.classifier import classify_file
@@ -34,6 +35,11 @@ def _run_agents(file_obs: dict, classification: dict, model=None) -> bool:
     """
     if not file_obs.get("path"):
         return True
+    settings = llm.current()
+    if model is None and not settings.may_send(bool(classification.get("is_sensitive"))):
+        print(f"    🔒 Agents skipped: sensitive document, not sent to {settings.provider} "
+              "(use --allow-cloud-sensitive to allow)")
+        return True
     tables = extract_tables(file_obs["path"])
     try:
         if agents.needs_repair(classification.get("invoice_extraction") or classification.get("document_extraction")):
@@ -43,7 +49,7 @@ def _run_agents(file_obs: dict, classification: dict, model=None) -> bool:
             classification["schema_draft"] = agents.draft_schema(file_obs, tables, extract_full_text(file_obs),
                                                                  model=model)
     except agents.AgentsUnavailable as exc:
-        print(f"    🤖 Agents skipped for this run: the local model is not reachable ({str(exc)[:80]})")
+        print(f"    🤖 Agents skipped for this run: the model is not reachable ({str(exc)[:80]})")
         return False
     return True
 
@@ -73,6 +79,9 @@ def run_agent(
     print(f"  Mode:      {'DRY RUN' if dry_run else '⚠  LIVE — files will be moved'}")
     print(f"  Threshold: {confidence_threshold} confidence minimum")
     print(f"  Feedback:  {'on' if collect_feedback else 'off'}")
+    settings = llm.current()
+    print(f"  Model:     {settings.label()}" + ("" if settings.is_local else
+          f" (hosted; sensitive documents {'allowed' if settings.allow_cloud_sensitive else 'stay local'})"))
     if scan_path:
         print(f"  Path:      {scan_path}")
     print("─────────────────────────────────────────\n")

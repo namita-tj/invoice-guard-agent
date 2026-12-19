@@ -1,14 +1,18 @@
 """
-classifier.py — LLM-powered file classifier using local Ollama (llama3.2).
+classifier.py — File classifier: memory, then a language model, then rules.
 
-Falls back to rule-based classification if Ollama is unavailable,
+The model is local Ollama (llama3.2) by default, or a hosted provider chosen with
+``--provider`` (see ``src/llm.py``). Sensitive documents are not sent to a hosted model
+unless allowed. Falls back to rule-based classification if the model is unavailable,
 so the agent always produces a result.
 """
 
 import json
+import time
 
 from pydantic import BaseModel, Field
 
+from src import llm
 from src.entities import extract_entities
 from src.extractor import extract_text
 from src.logger import get_logger
@@ -66,8 +70,6 @@ def _rule_based_classify(file_obs: dict) -> dict:
     return result
 
 
-OLLAMA_URL = "http://localhost:11434"
-OLLAMA_MODEL = "llama3.2"
 
 PROMPT_TEMPLATE = """You are an enterprise document classifier.
 Classify this document based on its filename AND content.
@@ -107,21 +109,20 @@ def _escape_prompt_template(template: str) -> str:
 
 
 def _call_llm(file_obs: dict) -> dict | None:
+    """Ask the configured model (structured output); None when it is unavailable or its answer is unusable."""
+    settings = llm.current()
+    started = time.perf_counter()
+    raw = None
     try:
-        from langchain_core.output_parsers import PydanticOutputParser
         from langchain_core.prompts import PromptTemplate
-        from langchain_ollama import ChatOllama
 
-        parser = PydanticOutputParser(pydantic_object=ClassificationOutput)
         size_kb = round(file_obs.get("size_bytes", 0) / 1024, 1)
         prompt = PromptTemplate(
-            template=_escape_prompt_template(PROMPT_TEMPLATE + "\n\n{format_instructions}"),
-            input_variables=["categories", "name", "extension", "size_kb", "content", "entities", "tables",
-                             "format_instructions"],
+            template=_escape_prompt_template(PROMPT_TEMPLATE),
+            input_variables=["categories", "name", "extension", "size_kb", "content", "entities", "tables"],
         )
-        llm = ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_URL, temperature=0.1, format="json", client_kwargs={"timeout": 30})
-        chain = prompt | llm | parser
-        parsed_output = chain.invoke({
+        chain = prompt | llm.structured_model(ClassificationOutput, settings, timeout=30)
+        result = chain.invoke({
             "name": file_obs["name"],
             "extension": file_obs["extension"],
             "size_kb": size_kb,
@@ -129,9 +130,12 @@ def _call_llm(file_obs: dict) -> dict | None:
             "entities": json.dumps(file_obs.get("entities", {}), indent=2),
             "tables": describe_tables(file_obs.get("table_signals") or {}),
             "categories": ", ".join(VALID_CATEGORIES),
-            "format_instructions": parser.get_format_instructions(),
         })
-        parsed = parsed_output.model_dump()
+        raw = result.get("raw")
+        if result.get("parsing_error") or result.get("parsed") is None:
+            raise ValueError(f"unusable answer: {result.get('parsing_error')}")
+        parsed = result["parsed"].model_dump()
+        llm.record_call("classify", settings, raw, started, document=file_obs["name"])
 
         if parsed.get("category") not in VALID_CATEGORIES:
             log.warning("LLM returned invalid category '%s' for %s - correcting to Unknown", parsed.get("category"), file_obs["name"])
@@ -140,7 +144,9 @@ def _call_llm(file_obs: dict) -> dict | None:
         log.debug("LLM: %s -> %s (%.2f)", file_obs["name"], parsed["category"], parsed.get("confidence", 0))
         return parsed
     except Exception as exc:
-        log.warning("Ollama LangChain call failed for %s: %s", file_obs["name"], exc)
+        log.warning("%s call failed for %s: %s", settings.provider, file_obs["name"], exc)
+        if raw is not None:
+            llm.record_call("classify", settings, raw, started, document=file_obs["name"], ok=False, error=str(exc))
         return None
 
 
@@ -214,7 +220,12 @@ def classify_file(file_obs: dict) -> dict:
         memory_result["evidence"] = evidence
         return memory_result
 
-    llm_result = _call_llm(enriched_obs)
+    llm_result = None
+    if llm.current().may_send(content_signals["is_sensitive"]):
+        llm_result = _call_llm(enriched_obs)
+    else:
+        evidence["llm_skipped"] = "sensitive document; hosted model not allowed (--allow-cloud-sensitive)"
+        log.info("Not sending %s to %s: sensitive", file_obs["name"], llm.current().provider)
     if llm_result:
         category = llm_result.get("category", "Unknown")
         if category not in VALID_CATEGORIES:

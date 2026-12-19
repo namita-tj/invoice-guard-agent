@@ -2,6 +2,7 @@
 
 import argparse
 
+from src import llm
 from src.actor import show_audit_log
 from src.cli.commands import (
     approve_schema,
@@ -44,7 +45,15 @@ def build_parser() -> argparse.ArgumentParser:
                         help="With --report: write the rows to a .csv or .json file")
     parser.add_argument("--agents", action="store_true",
                         help="Let the repair and schema agents work on documents that need them (local model)")
-    parser.add_argument("--agent-model", help="Ollama model for the agents (default: llama3.2 or $IDP_AGENT_MODEL)")
+    parser.add_argument("--provider", choices=llm.PROVIDERS,
+                        help="Language model provider: ollama (default, local); groq, openrouter, google (free tiers); "
+                        "anthropic, openai (paid). Or $IDP_LLM_PROVIDER")
+    parser.add_argument("--model", help="Model name for the provider (defaults: llama3.2, openai/gpt-oss-120b on groq, "
+                        "openai/gpt-oss-120b:free on openrouter, claude-opus-5-5; or $IDP_LLM_MODEL)")
+    parser.add_argument("--allow-cloud-sensitive", action="store_true",
+                        help="Let a hosted provider see sensitive documents (bank statements, payslips, IBANs)")
+    parser.add_argument("--agent-model",
+                        help="A different model for the agents than for the classifier (or $IDP_AGENT_MODEL)")
     parser.add_argument("--ask", metavar="QUESTION", help="Ask the corpus agent about your processed documents")
     parser.add_argument("--actions", action="store_true",
                         help="Let the action agent prepare reminders and email drafts (asks before each)")
@@ -122,10 +131,17 @@ def main(argv: list[str] | None = None) -> int:
             args.table_rag_reader, args.table_rag_rerank, args.table_rag_k,
         )
 
+    try:
+        settings = llm.configure(args.provider, args.model, allow_cloud_sensitive=args.allow_cloud_sensitive or None)
+    except llm.LLMConfigError as exc:
+        parser.error(str(exc))
+    if settings.provider in llm.TRAINS_ON_FREE_TIER:
+        print(f"  ⚠  {llm.TRAINS_ON_FREE_TIER[settings.provider]} Use test documents, not real ones.\n")
+
     if args.agent_model:
         from src.agents import runtime as agent_runtime
 
-        agent_runtime.DEFAULT_MODEL = args.agent_model
+        agent_runtime.AGENT_MODEL = args.agent_model
 
     if args.memory or args.forget or args.forget_label:
         return run_memory(args.forget, args.forget_label)

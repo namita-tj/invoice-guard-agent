@@ -35,8 +35,9 @@ from pathlib import Path
 from typing import Any
 
 AGENTS_DIR = Path(__file__).resolve().parents[2] / "agents"
-DEFAULT_MODEL = os.environ.get("IDP_AGENT_MODEL", "llama3.2")
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+# Model for the agents when it should differ from the classifier's (--agent-model): a name
+# for the configured provider. None means the provider's model from src/llm.py.
+AGENT_MODEL: str | None = os.environ.get("IDP_AGENT_MODEL") or None
 WRITE_LEVELS = ("none", "drafts", "outbox")
 
 
@@ -160,6 +161,7 @@ class AgentResult:
     answer: str = ""
     steps: list[dict] = field(default_factory=list)
     data: dict = field(default_factory=dict)
+    usage: dict = field(default_factory=lambda: {"input_tokens": 0, "output_tokens": 0})
 
 
 def _lc_tools(spec: AgentSpec, ctx: AgentContext) -> list:
@@ -184,11 +186,21 @@ def _lc_tools(spec: AgentSpec, ctx: AgentContext) -> list:
     return out
 
 
-def default_model(spec: AgentSpec):
-    from langchain_ollama import ChatOllama
+def model_settings(spec: AgentSpec):
+    """Provider and model for an agent: its file's ``model`` (local only), else --agent-model, else the run's."""
+    from dataclasses import replace
 
-    return ChatOllama(model=spec.model or DEFAULT_MODEL, base_url=OLLAMA_URL, temperature=0,
-                      client_kwargs={"timeout": 120})
+    from src import llm
+
+    settings = llm.current()
+    name = (spec.model if settings.is_local and spec.model else None) or AGENT_MODEL
+    return replace(settings, model=name) if name else settings
+
+
+def default_model(spec: AgentSpec):
+    from src import llm
+
+    return llm.chat_model(model_settings(spec), temperature=0)
 
 
 def _log(entry: dict) -> None:
@@ -206,9 +218,14 @@ def _log(entry: dict) -> None:
 
 def run(spec: AgentSpec, task: str, ctx: AgentContext, model=None) -> AgentResult:
     """Run one agent on one task until it answers, runs out of steps, or the model is unavailable."""
+    import time
+
     from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
+    from src import llm
+
     result = AgentResult(agent=spec.name, status="error")
+    real_model = model is None  # scripted test models are not logged as model calls
     try:
         chat = (model or default_model(spec)).bind_tools(_lc_tools(spec, ctx))
     except Exception as exc:
@@ -220,12 +237,21 @@ def run(spec: AgentSpec, task: str, ctx: AgentContext, model=None) -> AgentResul
               f"You can use only these tools: {', '.join(spec.tools)}.")
     messages: list = [SystemMessage(system), HumanMessage(task)]
     for step in range(spec.max_steps):
+        started = time.perf_counter()
         try:
             reply = chat.invoke(messages)
         except Exception as exc:
             result.status = "unavailable" if step == 0 else "error"
             result.answer = f"model call failed: {exc}"
             break
+        tokens_in, tokens_out = llm.usage_of(reply)
+        result.usage["input_tokens"] += tokens_in
+        result.usage["output_tokens"] += tokens_out
+        if real_model:
+            entry = llm.record_call(f"agent:{spec.name}", model_settings(spec), reply, started,
+                                    document=ctx.document.get("name"))
+            if entry["cost_usd"] is not None:
+                result.usage["cost_usd"] = round(result.usage.get("cost_usd", 0.0) + entry["cost_usd"], 6)
         messages.append(reply)
         calls = getattr(reply, "tool_calls", None) or []
         if not calls:
@@ -241,7 +267,7 @@ def run(spec: AgentSpec, task: str, ctx: AgentContext, model=None) -> AgentResul
         result.answer = f"stopped after {spec.max_steps} steps without a final answer"
     result.data = dict(ctx.data)
     _log({"agent": spec.name, "task": task, "status": result.status, "answer": result.answer,
-          "steps": result.steps, "document": ctx.document.get("name")})
+          "steps": result.steps, "document": ctx.document.get("name"), "usage": result.usage})
     return result
 
 
