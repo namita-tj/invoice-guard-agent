@@ -25,6 +25,7 @@ Usage::
     python -m benchmark.run                         # synthetic corpus, 20 documents per type
     python -m benchmark.run --n 50 --seed 3
     python -m benchmark.run --corpus ~/my_labelled_docs --with-llm
+    python -m benchmark.datasets cord && python -m benchmark.run --dataset cord   # public receipts
 """
 
 from __future__ import annotations
@@ -329,6 +330,8 @@ def to_markdown(result: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--corpus", help="folder with documents and labels.json (default: generate one)")
+    parser.add_argument("--dataset", help="a prepared public dataset, e.g. cord (see benchmark/datasets.py); "
+                                          "the synthetic corpus stays the default regression test")
     parser.add_argument("--n", type=int, default=20, help="synthetic documents per type (default 20)")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--with-llm", action="store_true", help="let the classifier call Ollama")
@@ -341,6 +344,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-error-detection", type=float)
     parser.add_argument("--min-review-precision", type=float)
     args = parser.parse_args(argv)
+    if args.dataset and args.corpus:
+        parser.error("use either --dataset or --corpus")
+    if args.dataset:
+        from benchmark.datasets import dataset_path
+
+        args.corpus = str(dataset_path(args.dataset))
 
     with tempfile.TemporaryDirectory() as tmp:
         corpus = Path(args.corpus) if args.corpus else Path(tmp)
