@@ -247,6 +247,11 @@ Default categories: Documents, Images, Code, Archives, Installers, Videos, Audio
 
 | Module | Responsibility |
 |---|---|
+| `main.py`, `src/cli/app.py` | Command line: arguments and which command runs |
+| `src/cli/pipeline.py` | The main run: process each document, review, file, index |
+| `src/cli/extraction.py` | Per-document steps: type, fields, duplicates, vendor memory |
+| `src/cli/review.py` | Printed results, field review and category feedback |
+| `src/cli/commands.py` | Undo, reports, memory, agent commands, table-rag commands |
 | `src/observer.py` | Scans the target folder and builds a metadata record per file |
 | `src/tables.py` | Shared table layer: cached table-rag ingestion, DOCX/XLSX/CSV tables, document-type hints from headers |
 | `src/extractor.py` | Text from PDF (table-rag, raw text layer, OCR), DOCX, XLSX, CSV and TXT/MD |
@@ -276,11 +281,13 @@ Default categories: Documents, Images, Code, Archives, Installers, Videos, Audio
 
 Requires **Python 3.11+** (the same as table-rag, which the agent imports directly).
 
-**1. Install the dependencies**
+**1. Install the package**
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[dev]"     # or: pip install -e .   (without the test and lint tools)
 ```
+
+This also installs an `idp` command: `idp --path ~/Downloads` is the same as `python main.py --path ~/Downloads`.
 
 This includes table-rag, pinned to a tested commit. OCR also needs the [Tesseract](https://github.com/tesseract-ocr/tesseract) binary. If table-rag is missing, the agent still runs: PDFs fall back to plain text and OCR, and table-based features are skipped.
 
@@ -395,7 +402,10 @@ Invoices carry `invoice_fields` and `invoice_check` instead. The full records (l
 ## 🧪 Testing
 
 ```bash
-pytest tests/ -v              # 315 tests
+pytest -v                     # 317 tests
+ruff check .                  # lint
+mypy                          # type check (the CLI so far; widen `files` in pyproject.toml as code is annotated)
+pre-commit install            # run ruff and mypy on every commit
 python -m benchmark.run       # extraction benchmark (writes benchmark/results/)
 python -m benchmark.chart     # redraws the README chart from the latest results
 python docs/demo/make_demo.py # re-records the demo GIF (needs ffmpeg and Noto Color Emoji)
@@ -403,7 +413,7 @@ python docs/diagrams/architecture.py  # redraws the architecture diagram
 python tests/eval.py          # small classification check on 42 filenames
 ```
 
-Unit tests use a fake `tablerag` module, so they need neither Ollama nor table-rag. Integration tests and the benchmark gate run the real table-rag on generated documents and are skipped when it is not installed. GitHub Actions runs everything on Python 3.11 and 3.12, then the full benchmark.
+Unit tests use a fake `tablerag` module, so they need neither Ollama nor table-rag. Integration tests and the benchmark gate run the real table-rag on generated documents and are skipped when it is not installed. GitHub Actions runs ruff and mypy, then the tests on Python 3.11 and 3.12, then the full benchmark.
 
 ---
 

@@ -9,7 +9,6 @@ from datetime import date
 import pytest
 from langchain_core.messages import AIMessage
 
-import main
 from extractors import engine
 from src.agents import pipeline as agents
 from src.agents.runtime import (
@@ -22,6 +21,7 @@ from src.agents.runtime import (
     parse_agent,
     run,
 )
+from src.cli import commands, pipeline
 from src.idp_store import append_extraction
 
 
@@ -296,7 +296,7 @@ class TestSchemaAgent:
         monkeypatch.setattr("builtins.input", lambda prompt="": "y")
         engine.load_schemas.cache_clear()
         try:
-            assert main.approve_schema("delivery_note") == 0
+            assert commands.approve_schema("delivery_note") == 0
             assert "delivery_note" in engine.load_schemas()
         finally:
             monkeypatch.undo()
@@ -358,7 +358,7 @@ class TestCorpusAgent:
 
     def test_cli(self, capsys):
         seed_documents()
-        assert main.run_ask("q", model=ScriptedModel([act(call("run_report", name="payments")), say("All good.")])) == 0
+        assert commands.run_ask("q", model=ScriptedModel([act(call("run_report", name="payments")), say("All good.")])) == 0
         assert "All good." in capsys.readouterr().out
 
 
@@ -389,7 +389,7 @@ class TestActionAgent:
     def test_declined_actions_write_nothing(self, tmp_path, monkeypatch, capsys):
         seed_documents()
         monkeypatch.setattr("builtins.input", lambda prompt="": "n")
-        assert main.run_actions(str(tmp_path / "out"), model=self.script()) == 0
+        assert commands.run_actions(str(tmp_path / "out"), model=self.script()) == 0
         assert not (tmp_path / "out").exists() or not list((tmp_path / "out").iterdir())
         assert "0 file(s) written" in capsys.readouterr().out
 
@@ -413,7 +413,7 @@ def test_pipeline_verifies_a_borderless_invoice(tmp_path, monkeypatch, capsys):
     path = tmp_path / doc.file
     truth = doc.truth
     file_obs = {"name": path.name, "path": str(path), "extension": ".pdf", "size_bytes": path.stat().st_size}
-    monkeypatch.setattr(main, "observe_desktop", lambda path=None: [dict(file_obs)])
+    monkeypatch.setattr(pipeline, "observe_desktop", lambda path=None: [dict(file_obs)])
     monkeypatch.setattr("src.classifier._call_llm", lambda _: None)
 
     def money(value):
@@ -424,7 +424,7 @@ def test_pipeline_verifies_a_borderless_invoice(tmp_path, monkeypatch, capsys):
     model = ScriptedModel([act(call("show_problem")), act(call("search_text", query="Total")),
                            act(call("propose_fix", values=values, explanation="Totals table has no ruling.")),
                            say("Read the totals from the text.")])
-    main.run_agent(dry_run=True, use_agents=True, agent_model=model)
+    pipeline.run_agent(dry_run=True, use_agents=True, agent_model=model)
     out = capsys.readouterr().out
     assert "Repair agent fixed it" in out
     from src.idp_store import load_extractions

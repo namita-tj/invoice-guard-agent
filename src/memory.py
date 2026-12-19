@@ -3,8 +3,9 @@ memory.py — Persistent learning layer for the Local IDP Agent.
 """
 
 import json
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
 from src.logger import get_logger
 
 log = get_logger(__name__)
@@ -22,9 +23,9 @@ def _load(memory_file=None) -> dict:
     if not path.exists():
         return empty
     try:
-        with open(path, "r") as f:
+        with open(path) as f:
             return json.load(f)
-    except (json.JSONDecodeError, IOError) as e:
+    except (OSError, json.JSONDecodeError) as e:
         log.warning("Could not load memory file %s: %s - starting fresh", path, e)
         return empty
 

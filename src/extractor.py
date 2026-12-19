@@ -15,8 +15,8 @@ from pathlib import Path
 from src.tables import (
     TABLE_EXTENSIONS,
     extract_tables,
-    render_table,
     ingest_pdf,
+    render_table,
     table_rag_available,
     text_from_ingest,
 )
@@ -154,6 +154,7 @@ def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
 def _ocr_page(page) -> str:
     try:
         import io
+
         import pytesseract
         from PIL import Image
 

@@ -3,6 +3,7 @@ test_observer.py — Tests for observer.py
 """
 
 from pathlib import Path
+
 from src.observer import observe_desktop
 
 

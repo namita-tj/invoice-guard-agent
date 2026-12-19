@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-import main
 from src import reports
 from src.actor import undo_last_run
+from src.cli import commands, pipeline
 from src.idp_store import append_extraction, load_extractions, pending_reviews
 from tests.helpers import fake_tablerag
 
@@ -27,7 +27,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr("src.memory.MEMORY_FILE", tmp_path / "memory.json")
     monkeypatch.setattr("src.classifier._call_llm", lambda _: dict(LLM_INVOICE))
     file_obs = {"name": pdf.name, "path": str(pdf), "extension": ".pdf", "size_bytes": pdf.stat().st_size}
-    monkeypatch.setattr(main, "observe_desktop", lambda path=None: [dict(file_obs)])
+    monkeypatch.setattr(pipeline, "observe_desktop", lambda path=None: [dict(file_obs)])
     fake_tablerag.install(monkeypatch)
 
     indexed = []
@@ -36,7 +36,8 @@ def env(tmp_path, monkeypatch):
         indexed.append((str(path), str(db)))
         return {"status": "added", "doc_id": "x", "path": str(path), "db": str(db), "tables": 2, "rows": 7}
 
-    monkeypatch.setattr(main, "index_document", fake_index)
+    monkeypatch.setattr(pipeline, "index_document", fake_index)
+    monkeypatch.setattr(commands, "index_document", fake_index)  # undo re-indexes too
     return {"tmp": tmp_path, "pdf": pdf, "logs": logs, "indexed": indexed, "db": str(tmp_path / "idx.db")}
 
 
@@ -45,7 +46,7 @@ def _audit(env):
 
 
 def test_moved_invoice_has_table_fields_check_and_index(env):
-    main.run_agent(dry_run=False, table_rag_db=env["db"])
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"])
     entry = _audit(env)[0]
     assert entry["invoice_fields"]["total_amount"] == 1428.0
     assert entry["invoice_fields"]["invoice_id"] == "INV-2026-001"
@@ -64,7 +65,7 @@ def test_moved_invoice_has_table_fields_check_and_index(env):
 
 def test_custom_scan_path_organises_files_inside_that_path(env):
     scan_path = env["pdf"].parent
-    main.run_agent(scan_path=str(scan_path), dry_run=False, auto_index=False)
+    pipeline.run_agent(scan_path=str(scan_path), dry_run=False, auto_index=False)
 
     entry = _audit(env)[0]
     assert entry["destination"] == str(
@@ -73,33 +74,33 @@ def test_custom_scan_path_organises_files_inside_that_path(env):
 
 
 def test_dry_run_records_but_does_not_index(env):
-    main.run_agent(dry_run=True, table_rag_db=env["db"])
+    pipeline.run_agent(dry_run=True, table_rag_db=env["db"])
     assert env["indexed"] == []
     assert load_extractions()[0]["action"] == "dry_run"
 
 
 def test_no_index_flag(env):
-    main.run_agent(dry_run=False, table_rag_db=env["db"], auto_index=False)
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"], auto_index=False)
     assert env["indexed"] == []
 
 
 def test_sensitive_documents_are_not_indexed_unless_allowed(env, monkeypatch):
     monkeypatch.setattr("src.classifier.extract_entities",
                         lambda text: {"document_type": "invoice", "is_sensitive": True})
-    main.run_agent(dry_run=False, table_rag_db=env["db"])
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"])
     assert env["indexed"] == []
 
 
 def test_sensitive_documents_indexed_with_flag(env, monkeypatch):
     monkeypatch.setattr("src.classifier.extract_entities",
                         lambda text: {"document_type": "invoice", "is_sensitive": True})
-    main.run_agent(dry_run=False, table_rag_db=env["db"], index_sensitive=True)
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"], index_sensitive=True)
     assert len(env["indexed"]) == 1
 
 
 def test_mismatch_goes_to_review_queue(env, monkeypatch):
     fake_tablerag.install(monkeypatch, ingest=lambda doc: fake_tablerag.invoice_ingest(doc, total="1,482.00"))
-    main.run_agent(dry_run=True)
+    pipeline.run_agent(dry_run=True)
     pending = pending_reviews()
     assert pending[0]["name"] == "nordlicht_invoice.pdf"
     assert "numbers do not add up" in pending[0]["reasons"][0]
@@ -109,7 +110,7 @@ def test_feedback_review_corrects_fields_before_the_move(env, monkeypatch):
     fake_tablerag.install(monkeypatch, ingest=lambda doc: fake_tablerag.invoice_ingest(doc, total="1,482.00"))
     answers = iter(["e", "", "", "1428.00", "", "", "", "y"])
     monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
-    main.run_agent(dry_run=False, collect_feedback=True, table_rag_db=env["db"])
+    pipeline.run_agent(dry_run=False, collect_feedback=True, table_rag_db=env["db"])
     entry = _audit(env)[0]
     assert entry["invoice_fields"]["total_amount"] == 1428.0
     assert entry["invoice_check"]["reviewed_by"] == "human"
@@ -123,21 +124,21 @@ def test_reader_enables_table_rag_fallback(env, monkeypatch):
         seen.update(pdf=str(pdf), reader=reader)
         return lambda field, question: None
 
-    monkeypatch.setattr(main, "make_document_asker", fake_asker)
-    main.run_agent(dry_run=True, table_rag_db=env["db"], table_rag_reader="some/reader")
+    monkeypatch.setattr(pipeline, "make_document_asker", fake_asker)
+    pipeline.run_agent(dry_run=True, table_rag_db=env["db"], table_rag_reader="some/reader")
     assert seen == {"pdf": str(env["pdf"]), "reader": "some/reader"}
     assert env["indexed"][0][0] == str(env["pdf"])  # indexed before asking
 
 
 def test_no_reader_no_fallback(env, monkeypatch):
-    monkeypatch.setattr(main, "make_document_asker", lambda *a, **k: pytest.fail("should not ask"))
-    main.run_agent(dry_run=True)
+    monkeypatch.setattr(pipeline, "make_document_asker", lambda *a, **k: pytest.fail("should not ask"))
+    pipeline.run_agent(dry_run=True)
 
 
 def test_undo_returns_restored_and_reindexes(env):
-    main.run_agent(dry_run=False, table_rag_db=env["db"])
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"])
     env["indexed"].clear()
-    main.run_undo(env["db"])
+    commands.run_undo(env["db"])
     assert env["pdf"].exists()
     assert env["indexed"] == [(str(env["pdf"]), env["db"])]
 
@@ -189,16 +190,16 @@ class TestReports:
 
     def test_run_report_prints_and_exports(self, env, capsys):
         self._seed()
-        assert main.run_report("spend-by-vendor", str(env["tmp"] / "s.csv")) == 0
+        assert commands.run_report("spend-by-vendor", str(env["tmp"] / "s.csv")) == 0
         out = capsys.readouterr().out
         assert "Acme" in out and "Exported 2 row(s)" in out
 
     def test_empty_report(self, env, capsys):
-        main.run_report("invoices")
+        commands.run_report("invoices")
         assert "Nothing yet" in capsys.readouterr().out
 
     def test_review_report(self, env, monkeypatch):
         fake_tablerag.install(monkeypatch, ingest=lambda doc: fake_tablerag.invoice_ingest(doc, total="1,482.00"))
-        main.run_agent(dry_run=True)
+        pipeline.run_agent(dry_run=True)
         rows = reports.build_report("review")
         assert rows[0]["name"] == "nordlicht_invoice.pdf"

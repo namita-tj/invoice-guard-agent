@@ -69,7 +69,7 @@ def svg(result: dict, theme: str) -> str:
     ]
     # legend
     lx = left
-    for name, color in zip(SERIES, t["series"]):
+    for name, color in zip(SERIES, t["series"], strict=False):
         out.append(f'<rect x="{lx}" y="72" width="12" height="12" rx="3" fill="{color}"/>')
         out.append(f'<text x="{lx + 18}" y="82.5" font-size="13" fill="{t["text"]}">{name}</text>')
         lx += 18 + len(name) * 7.4 + 24
@@ -89,7 +89,7 @@ def svg(result: dict, theme: str) -> str:
         values = (slices[key]["fields"]["accuracy"], slices[key]["baseline_text_only"]["accuracy"])
         cx = left + group_w * (i + 0.5)
         x0 = cx - bar_w - gap / 2
-        for j, (value, color) in enumerate(zip(values, t["series"])):
+        for j, (value, color) in enumerate(zip(values, t["series"], strict=False)):
             x = x0 + j * (bar_w + gap)
             y = y_of(value)
             out.append(_bar(x, y, bar_w, baseline - y, color))

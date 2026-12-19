@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-import main
 from extractors import engine
+from src.cli import commands, extraction, pipeline
 from src.idp_memory import Memory, learn_labels_from_corrections, mask, number_shape
 from tests.helpers import fake_tablerag
 
@@ -143,7 +143,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr("src.memory.MEMORY_FILE", tmp_path / "memory.json")
     monkeypatch.setattr("src.classifier._call_llm", lambda _: {"category": "Documents", "subcategory": "invoice",
                                                                "confidence": 0.95})
-    monkeypatch.setattr(main, "index_document", lambda path, db: {"status": "added", "doc_id": "x", "path": str(path),
+    monkeypatch.setattr(pipeline, "index_document", lambda path, db: {"status": "added", "doc_id": "x", "path": str(path),
                                                                   "db": db, "tables": 2, "rows": 7})
     return {"desktop": desktop, "tmp": tmp_path, "mp": monkeypatch}
 
@@ -154,8 +154,8 @@ def _process(env, name, iban, invoice_no, **kwargs):
     path = env["desktop"] / name
     path.write_bytes(f"%PDF {name}".encode())
     obs = {"name": path.name, "path": str(path), "extension": ".pdf", "size_bytes": path.stat().st_size}
-    env["mp"].setattr(main, "observe_desktop", lambda path=None: [dict(obs)])
-    main.run_agent(**kwargs)
+    env["mp"].setattr(pipeline, "observe_desktop", lambda path=None: [dict(obs)])
+    pipeline.run_agent(**kwargs)
     return [json.loads(line) for line in (env["tmp"] / "logs" / "moves.log").read_text().splitlines()][-1]
 
 
@@ -181,14 +181,14 @@ def test_agent_fixes_do_not_teach_the_memory(env, tmp_path):
     record = {"doc_type": "invoice", "fields": {"vendor": "X", "total_amount": 5.0}, "needs_review": False,
               "reconciliation": {"status": "ok"}, "agent": {"fixed": True}}
     memory = Memory(tmp_path / "m.json")
-    main._learn({"name": "a.pdf"}, {"invoice_extraction": record}, memory)
+    extraction.learn({"name": "a.pdf"}, {"invoice_extraction": record}, memory)
     assert memory.data["vendors"] == {}  # verified by its checks, but only a person may confirm an agent's fix
 
 
 def test_memory_cli(env, capsys):
     _process(env, "nordlicht_jan.pdf", IBAN_A, "INV-2026-001", dry_run=False)
-    assert main.run_memory() == 0
+    assert commands.run_memory() == 0
     assert "Nordlicht GmbH [invoice]: 1 document(s)" in capsys.readouterr().out
-    main.run_memory(forget="Nordlicht GmbH")
+    commands.run_memory(forget="Nordlicht GmbH")
     assert "Forgot invoice:nordlicht gmbh" in capsys.readouterr().out
     assert Memory().data["vendors"] == {}

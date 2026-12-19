@@ -15,8 +15,8 @@ and healthcare actually pay for.
 
 import json
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
 
 # Where organised folders will be created
 ORGANISED_ROOT = Path.home() / "Desktop" / "Organised"
@@ -52,7 +52,7 @@ def _build_audit_entry(
     classification is the full result dict from classify_file().
     """
     entry = {
-        "timestamp":       datetime.now(timezone.utc).isoformat(),
+        "timestamp":       datetime.now(UTC).isoformat(),
         "action":          action,
         "name":            file_obs["name"],
         "source":          str(source),
@@ -162,7 +162,7 @@ def act(
 
     # Dry run — log intent but don't move
     if dry_run:
-        print(f"  [DRY RUN] Would move:")
+        print("  [DRY RUN] Would move:")
         print(f"    {source}")
         print(f"    → {destination}")
         result.update({"action": "dry_run", "message": "Dry run — no files moved"})
@@ -183,7 +183,7 @@ def act(
 
         # Warn if sensitive
         if classification and classification.get("is_sensitive"):
-            print(f"  ⚠  SENSITIVE document flagged — check audit log")
+            print("  ⚠  SENSITIVE document flagged — check audit log")
 
     except PermissionError:
         msg = f"Permission denied moving {file_obs['name']}"
@@ -217,7 +217,7 @@ def undo_last_run() -> list[dict]:
         print("  No move log found — nothing to undo.")
         return restored
 
-    with open(MOVES_LOG, "r", encoding="utf-8") as f:
+    with open(MOVES_LOG, encoding="utf-8") as f:
         entries = [json.loads(line) for line in f if line.strip()]
 
     # Ignore moves already restored; a conflict has no "undone" entry and stays pending.
@@ -275,7 +275,7 @@ def undo_last_run() -> list[dict]:
 
             # Log the undo
             undo_entry = {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "action": "undone",
                 "name": entry["name"],
                 "source": str(source),
@@ -304,7 +304,7 @@ def show_audit_log(last_n: int = 20) -> None:
         print("  No audit log found.")
         return
 
-    with open(MOVES_LOG, "r", encoding="utf-8") as f:
+    with open(MOVES_LOG, encoding="utf-8") as f:
         entries = [json.loads(line) for line in f if line.strip()]
 
     recent = entries[-last_n:]
