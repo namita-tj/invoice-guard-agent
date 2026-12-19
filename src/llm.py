@@ -27,6 +27,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
+from src import tracing
+
 PROVIDERS = ("ollama", "groq", "openrouter", "google", "anthropic", "openai")
 LOCAL_PROVIDERS = ("ollama",)
 
@@ -184,6 +186,12 @@ def chat_model(settings: LLMSettings | None = None, *, json_mode: bool = False, 
                timeout: float = REQUEST_TIMEOUT_S):
     """A LangChain chat model for these settings. Provider packages are imported only when used."""
     settings = settings or current()
+    model = _build_chat_model(settings, json_mode, temperature, timeout)
+    handlers = tracing.callbacks()  # empty unless IDP_LANGFUSE=1
+    return model.with_config(callbacks=handlers) if handlers else model
+
+
+def _build_chat_model(settings: LLMSettings, json_mode: bool, temperature: float, timeout: float):
     name = settings.model_name
     if settings.provider == "ollama":
         from langchain_ollama import ChatOllama
@@ -278,6 +286,7 @@ def record_call(purpose: str, settings: LLMSettings, message: Any, started: floa
     }
     if error:
         entry["error"] = error[:300]
+    tracing.annotate_call(entry)
     try:
         from src.idp_store import log_dir
 

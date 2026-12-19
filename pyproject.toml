@@ -18,6 +18,7 @@ dependencies = [
     "python-docx",
     "openpyxl",
     "pytesseract",
+    "mcp>=2.0",
     # Table-aware PDF ingestion, indexing and table-grounded answers.
     # Pinned to a commit so CI results are reproducible; bump deliberately.
     "tablerag @ git+https://github.com/namita-tj/table-rag.git@1f3dca44a6d9286fefadb0ae4e891483d2dff18e",
@@ -31,6 +32,8 @@ openrouter = ["langchain-openai>=1.0"]
 google = ["langchain-google-genai>=4.0"]
 anthropic = ["langchain-anthropic>=1.0"]
 openai = ["langchain-openai>=1.0"]
+# Optional Langfuse tracing (IDP_LANGFUSE=1; see docs/tracing.md).
+tracing = ["langfuse>=3.0"]
 # Public benchmark datasets (python -m benchmark.datasets).
 datasets = ["huggingface_hub", "pyarrow"]
 free = ["local-idp-agent[groq,openrouter,google]"]
@@ -47,6 +50,7 @@ dev = [
 
 [project.scripts]
 idp = "src.cli.app:main"
+idp-mcp = "src.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["src*", "extractors*", "benchmark*"]

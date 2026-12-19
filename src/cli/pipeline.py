@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from extractors import engine
-from src import llm
+from src import llm, tracing
 from src.actor import act, summarise_actions
 from src.agents import pipeline as agents
 from src.classifier import classify_file
@@ -55,6 +55,27 @@ def _run_agents(file_obs: dict, classification: dict, model=None) -> bool:
     return True
 
 
+def _analyse(file_obs: dict, memory: Memory, run_id: str, use_agents: bool, agent_model, table_rag_db: str,
+             table_rag_reader: str | None, index_sensitive: bool, use_vision: bool = False) -> tuple[dict, bool]:
+    """Classify, extract and (optionally) run agents on one document: one Langfuse trace when tracing is on."""
+    with tracing.document_trace(file_obs, run_id, llm.current().label()):
+        with tracing.span("classify"):
+            result = classify_file(file_obs)
+        ask_fn = make_asker(file_obs, result, table_rag_db, table_rag_reader, index_sensitive)
+        with tracing.span("extract"):
+            attach_invoice_fields(file_obs, result, ask_fn=ask_fn)
+            attach_document_fields(file_obs, result, ask_fn=ask_fn)
+            if use_vision:
+                attach_vision_fields(file_obs, result)
+        attach_duplicates(file_obs, result)
+        apply_memory(result, memory)
+        if use_agents:
+            with tracing.span("agents"):
+                use_agents = _run_agents(file_obs, result, agent_model)
+        tracing.annotate_document(result)
+    return result, use_agents
+
+
 def run_agent(
     scan_path=None,
     dry_run: bool = True,
@@ -99,16 +120,8 @@ def run_agent(
     organised_root = Path(scan_path) / "Organised" if scan_path else None
 
     for file_obs in observations:
-        result = classify_file(file_obs)
-        ask_fn = make_asker(file_obs, result, table_rag_db, table_rag_reader, index_sensitive)
-        attach_invoice_fields(file_obs, result, ask_fn=ask_fn)
-        attach_document_fields(file_obs, result, ask_fn=ask_fn)
-        if use_vision:
-            attach_vision_fields(file_obs, result)
-        attach_duplicates(file_obs, result)
-        apply_memory(result, memory)
-        if use_agents:
-            use_agents = _run_agents(file_obs, result, agent_model)
+        result, use_agents = _analyse(file_obs, memory, run_id, use_agents, agent_model,
+                                      table_rag_db, table_rag_reader, index_sensitive, use_vision)
         category = result["category"]
         confidence = result["confidence"]
         method = result["method"]
