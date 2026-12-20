@@ -2,7 +2,7 @@
 
 # Invoice Guard Agent
 
-An agent that reads supplier invoices, receipts and bank statements for a small business and checks them before anything is paid. It catches duplicate invoices and changed bank details, the usual pattern in invoice fraud. Anything doubtful goes to a person, and everything it files can be undone.
+An agent that reads supplier invoices, receipts and bank statements and checks them before anything is paid. It catches duplicate invoices and changed bank details, the usual pattern in invoice fraud. Anything doubtful goes to a person, and everything it files can be undone.
 
 (Formerly `local-idp-agent`. The `idp` and `idp-mcp` commands still work.)
 
