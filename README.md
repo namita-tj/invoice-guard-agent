@@ -14,6 +14,25 @@ I wanted to build AI that I can trust, so I set three rules for it. It should be
 - **Explainable.** Every field records where it came from and how sure the agent is. Every decision to file or hold a document comes with its reasons and an audit log.
 - **Useful.** It runs on your own machine by default (Ollama). Free hosted models (Groq, OpenRouter, Gemini) are optional, and cost per document is logged.
 
+## How it works
+
+```mermaid
+flowchart LR
+    A[Files and photos] --> B[Read tables and text]
+    B --> C[Classify and extract]
+    C --> D[Checks: arithmetic, IBAN, duplicates, vendor memory]
+    D -->|passes| E[File and audit log]
+    D -->|doubtful| F[Repair agent]
+    F --> G[Review by a person]
+    F -->|verified fix| E
+    H[Vendor memory] <--> D
+    I[CLI] --> B
+    J[HTTP API] --> B
+    K[MCP server] --> B
+```
+
+A deterministic pipeline does the extraction and the checks. The agents (repair, schema, corpus, action) are optional, limited to a few tools, and a model's answer counts only if the values are printed in the document. More in [docs/pipeline.md](docs/pipeline.md).
+
 ## What the numbers say
 
 | Test | Documents | Result |
@@ -36,11 +55,11 @@ python main.py --path demo_inbox/trusted --move --no-index
 python main.py --path demo_inbox             # dry run: the changed IBAN is sent to review
 ```
 
-Windows setup, Ollama, hosted providers and OCR are in [docs/usage.md](docs/usage.md).
+Windows setup, Ollama, hosted providers and OCR are in [docs/usage.md](docs/usage.md). The HTTP API (`pip install -e ".[api]"`, then `uvicorn src.api:app`) needs an `X-API-Key` header and the `IDP_API_KEY` variable; see [docs/deployment.md](docs/deployment.md) for that and for Docker.
 
 ## Built with
 
-Python, pydantic, [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, Tesseract, Ollama (Llama 3.2, Qwen2.5-VL), LangChain providers, MCP, FastAPI, Docker, pytest and GitHub Actions. Developed with Claude Code and GitHub Copilot.
+Python, pydantic, [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, Tesseract, Ollama (Llama 3.2, Qwen2.5-VL), LangChain providers, optional Langfuse tracing, MCP, FastAPI, Docker, pytest and GitHub Actions (tests, evals, a Docker build with a smoke test, and an image push to AWS ECR). Developed with Claude Code and GitHub Copilot.
 
 ## More
 
@@ -50,6 +69,8 @@ Python, pydantic, [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, 
 - [MCP server](docs/mcp.md)
 - [Install, commands, privacy and design decisions](docs/usage.md)
 - [HTTP API and Docker](docs/deployment.md)
+- [Langfuse tracing](docs/tracing.md)
+- [Push to AWS ECR](docs/aws/README.md)
 
 ## Limitations
 
