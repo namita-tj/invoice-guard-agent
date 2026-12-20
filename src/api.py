@@ -8,17 +8,27 @@ against them for duplicates.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import hmac
 import json
+import logging
 import os
 import sys
 import tempfile
+import time
 import uuid
+import zipfile
+from collections import defaultdict, deque
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from extractors import engine
 from src import guardrails, llm
@@ -28,7 +38,57 @@ from src.duplicates import file_sha256
 from src.idp_memory import Memory
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".docx", ".xlsx", ".csv", ".txt"}
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = int(os.environ.get("IDP_MAX_UPLOAD_MB", "10")) * 1024 * 1024
+logger = logging.getLogger("invoice_guard.api")
+
+# Leading bytes each binary type must start with; text types must decode as UTF-8 / latin-1 without NULs.
+_MAGIC = {".pdf": (b"%PDF",), ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",),
+          ".jpeg": (b"\xff\xd8\xff",), ".webp": (b"RIFF",), ".docx": (b"PK\x03\x04",), ".xlsx": (b"PK\x03\x04",)}
+_TEXT_SUFFIXES = {".csv", ".txt"}
+_OOXML_MARKER = {".docx": "word/", ".xlsx": "xl/"}
+
+
+def _content_ok(suffix: str, data: bytes) -> bool:
+    if suffix in _TEXT_SUFFIXES:
+        return b"\x00" not in data[:4096]
+    if not any(data.startswith(m) for m in _MAGIC[suffix]):
+        return False
+    if suffix == ".webp":
+        return data[8:12] == b"WEBP"
+    if suffix in _OOXML_MARKER:
+        try:
+            with zipfile.ZipFile(BytesIO(data)) as z:
+                return any(n.startswith(_OOXML_MARKER[suffix]) for n in z.namelist())
+        except zipfile.BadZipFile:
+            return False
+    return True
+
+
+def _keys() -> list[str]:
+    return [k.strip() for k in os.environ.get("IDP_API_KEYS", os.environ.get("IDP_API_KEY", "")).split(",") if k.strip()]
+
+
+_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def require_key(request: Request) -> str:
+    """API-key check plus per-key rate limit. Fails closed when no key is configured."""
+    keys = _keys()
+    if not keys:
+        raise HTTPException(503, "server has no API key configured")
+    supplied = request.headers.get("x-api-key", "")
+    match = next((k for k in keys if hmac.compare_digest(k.encode(), supplied.encode())), None)
+    if match is None:
+        raise HTTPException(401, "missing or invalid API key")
+    limit = int(os.environ.get("IDP_RATE_LIMIT_PER_MIN", "30"))
+    now = time.monotonic()
+    window = _hits[match]
+    while window and now - window[0] > 60:
+        window.popleft()
+    if len(window) >= limit:
+        raise HTTPException(429, "rate limit exceeded; try again in a minute")
+    window.append(now)
+    return match
 
 
 class DuplicateMatch(BaseModel):
@@ -58,8 +118,34 @@ class DocumentResult(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)
 
 
+# Interactive docs expose the schema; they stay off unless IDP_API_DOCS=1 (and then still need no key, so dev only).
+_docs = os.environ.get("IDP_API_DOCS") == "1"
 app = FastAPI(title="Invoice Guard Agent", version="1.0.0",
-              description="Extract invoice fields and flag duplicates and prompt-injection attempts.")
+              description="Extract invoice fields and flag duplicates and prompt-injection attempts.",
+              docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
+
+
+def _error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return _error(exc.status_code, {401: "unauthorized", 404: "not_found", 413: "too_large", 415: "unsupported_media",
+                                    429: "rate_limited", 504: "timeout"}.get(exc.status_code, "error"), str(exc.detail))
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Only field locations: never echo the submitted input.
+    where = ", ".join(".".join(str(p) for p in e["loc"]) for e in exc.errors())
+    return _error(422, "invalid_request", f"invalid request: {where}")
+
+
+@app.exception_handler(Exception)
+async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
+    logger.error("unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path)  # no traceback/text
+    return _error(500, "internal_error", "internal error")
 _results: dict[str, DocumentResult] = {}
 _history: list[dict] = []
 
@@ -104,7 +190,7 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/documents", response_model=DocumentResult)
+@app.post("/documents", response_model=DocumentResult, dependencies=[Depends(require_key)])
 async def create_document(file: UploadFile) -> DocumentResult:
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
@@ -113,18 +199,24 @@ async def create_document(file: UploadFile) -> DocumentResult:
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, f"file larger than {MAX_BYTES // (1024 * 1024)} MB")
+    if not _content_ok(suffix, data):
+        raise HTTPException(415, f"file content does not look like a {suffix} file")
     doc_id = uuid.uuid4().hex
     folder = _upload_dir() / doc_id
     folder.mkdir(parents=True)
     path = folder / guardrails.safe_filename(file.filename or "", suffix)
     path.write_bytes(data)
-    result = _run(path, doc_id)
+    timeout = float(os.environ.get("IDP_REQUEST_TIMEOUT_S", "120"))
+    try:
+        result = await asyncio.wait_for(asyncio.to_thread(_run, path, doc_id), timeout)
+    except TimeoutError:
+        raise HTTPException(504, f"processing took longer than {timeout:g}s") from None
     _results[doc_id] = result
     (folder / "result.json").write_text(result.model_dump_json(), encoding="utf-8")
     return result
 
 
-@app.get("/documents/{doc_id}", response_model=DocumentResult)
+@app.get("/documents/{doc_id}", response_model=DocumentResult, dependencies=[Depends(require_key)])
 def get_document(doc_id: str) -> DocumentResult:
     if doc_id in _results:
         return _results[doc_id]
