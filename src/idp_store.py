@@ -77,3 +77,14 @@ def pending_reviews() -> list[dict]:
     for record in _read("review_queue.jsonl"):
         latest[record.get("name", "")] = record
     return [r for r in latest.values() if r.get("status") == "pending"]
+
+
+def clear_records() -> int:
+    """Delete the extraction and review records (the duplicate history). Returns how many files were removed."""
+    removed = 0
+    for name in ("extractions.jsonl", "review_queue.jsonl"):
+        path = log_dir() / name
+        if path.exists():
+            path.unlink()
+            removed += 1
+    return removed

@@ -222,3 +222,10 @@ class TestReports:
         pipeline.run_agent(dry_run=True)
         rows = reports.build_report("review")
         assert rows[0]["name"] == "nordlicht_invoice.pdf"
+
+
+def test_clear_records_removes_duplicate_history(env):
+    append_extraction({"name": "a.pdf", "path": "x", "fields": {"invoice_id": "1"}})
+    from src.idp_store import clear_records
+    assert clear_records() == 1
+    assert load_extractions() == []
