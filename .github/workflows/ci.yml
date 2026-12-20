@@ -88,5 +88,5 @@ jobs:
       - name: Smoke test
         run: |
           python3 scripts/fake_ollama.py 11434 &
-          docker run -d --name api --network host -e OLLAMA_URL=http://127.0.0.1:11434 invoice-guard-agent:ci
-          python3 scripts/smoke_test.py http://127.0.0.1:8000 || { docker logs api; exit 1; }
+          docker run -d --name api --network host -e OLLAMA_URL=http://127.0.0.1:11434 -e IDP_API_KEY=ci-key invoice-guard-agent:ci
+          IDP_API_KEY=ci-key python3 scripts/smoke_test.py http://127.0.0.1:8000 || { docker logs api; exit 1; }
