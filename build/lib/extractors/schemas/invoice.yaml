@@ -1,0 +1,48 @@
+# Invoice: line items, net, VAT and total read from table rows, then reconciled.
+doc_type: invoice
+title: Invoice
+
+fields:
+  vendor:       {type: text, from_headers: true, question: "Who is the vendor or supplier?"}
+  invoice_id:   {type: text, required: true, from_headers: true, question: "What is the invoice number?"}
+  total_amount: {type: money, required: true, question: "What is the total amount due?"}
+  vat_rate:     {type: percent}
+  due_date:     {type: text, from_headers: true, question: "What is the payment due date?"}
+  currency:     {type: currency}
+  net_amount:   {type: money}
+  vat_amount:   {type: money, percent_to: vat_rate}   # "VAT 19%" also gives the rate
+  iban:         {type: text, from_headers: true,
+                 text_patterns: ['\bIBAN[:\s]*([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?)']}
+
+# Order matters: the first rule that matches a row label wins.
+label_rules:
+  - {field: iban,         regex: 'iban'}
+  - {field: vat_rate,     regex: '(vat|tax|mwst|ust) ?(rate|satz)'}
+  - {field: invoice_id,   regex: 'invoice ?(no|number|nr|#|id)|inv\.? ?no|rechnungs ?(nr|nummer)|rechnung ?(nr|nummer)|bill (no|number)|belegnummer'}
+  - {field: due_date,     regex: 'due date|due|payment due|payable by|f[äa]llig(keit|keitsdatum)?|zahlbar bis|zahlungsziel'}
+  - {field: vendor,       regex: 'vendor|supplier|seller|bill from|lieferant|verk[äa]ufer|rechnungssteller'}
+  - {field: total_amount, contains: 'incl|inkl'}            # "Total incl. VAT"
+  - {field: net_amount,   contains: 'excl|exkl|ohne'}       # "Total excl. VAT"
+  - {field: net_amount,   regex: 'sub ?total|net( amount| total)?|netto(betrag|summe)?|zwischensumme|summe netto|gesamt netto|total net|nettobetrag'}
+  - {field: vat_amount,   contains: 'vat|tax|sales tax|mwst|mwst\.|ust|umsatzsteuer|mehrwertsteuer'}
+  - {field: total_amount, regex: 'grand total|total due|amount due|balance due|amount payable|invoice total|total( amount)?|gesamt(betrag|summe)?|rechnungsbetrag|brutto(betrag)?|endbetrag|summe|zu zahlen|total gross|gesamt brutto'}
+
+line_items:
+  columns:
+    unit_price:  {type: money, words: [unit price, price, rate, einzelpreis, preis, stückpreis, e-preis, unit cost]}
+    quantity:    {type: money, words: [qty, quantity, menge, anzahl, units, hours, stunden, std]}
+    description: {words: [description, item, items, product, service, services, bezeichnung, beschreibung, artikel, leistung, position, details]}
+    amount:      {type: money, words: [amount, line total, total, betrag, gesamt, gesamtpreis, summe, net amount, gesamtbetrag]}
+  require_any: [amount]
+  support_any: [quantity, unit_price, description]
+  rightmost: [amount]
+  label_role: description
+
+derive: [vat_rate]
+checks: [line_arithmetic, invoice_totals]
+validators: [iban]
+
+# Two invoices with the same values for any of these field sets are flagged as duplicates.
+duplicate_keys:
+  - [vendor, invoice_id]
+  - [vendor, total_amount, due_date]

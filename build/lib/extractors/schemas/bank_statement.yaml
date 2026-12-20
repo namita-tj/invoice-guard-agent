@@ -1,0 +1,48 @@
+# Bank statement: transactions with debit/credit/balance, checked against the opening
+# and closing balance and against the running balance on every line.
+doc_type: bank_statement
+title: Bank statement
+sensitive: true
+
+fields:
+  account_holder:   {type: text, from_headers: true}
+  iban:             {type: text, from_headers: true, question: "What is the IBAN of the account?",
+                     text_patterns: ['\bIBAN[:\s]*([A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?)']}
+  statement_period: {type: text, from_headers: true}
+  opening_balance:  {type: money, required: true, question: "What is the opening balance?",
+                     text_patterns: ['(?:opening balance|anfangssaldo|alter saldo|alter kontostand)[:\s]*([-−]?[\d.,]+)']}
+  closing_balance:  {type: money, required: true, question: "What is the closing balance?",
+                     text_patterns: ['(?:closing balance|endsaldo|neuer saldo|neuer kontostand)[:\s]*([-−]?[\d.,]+)']}
+  total_credits:    {type: money}
+  total_debits:     {type: money}
+  currency:         {type: currency}
+
+label_rules:
+  - {field: iban,             starts: [iban]}
+  - {field: account_holder,   starts: [account holder, account name, kontoinhaber, inhaber]}
+  - {field: statement_period, starts: [statement period, period, zeitraum, auszugszeitraum]}
+  - {field: opening_balance,  starts: [opening balance, balance brought forward, previous balance, starting balance, anfangssaldo, alter saldo, alter kontostand, saldo alt, vortrag]}
+  - {field: closing_balance,  starts: [closing balance, balance carried forward, new balance, ending balance, endsaldo, neuer saldo, neuer kontostand, saldo neu]}
+  - {field: total_credits,    starts: [total credits, total deposits, total paid in, summe haben, summe gutschriften, gutschriften gesamt]}
+  - {field: total_debits,     starts: [total debits, total withdrawals, total paid out, summe soll, summe belastungen, belastungen gesamt]}
+
+line_items:
+  columns:
+    balance:     {type: money, words: [balance, saldo, kontostand]}
+    debit:       {type: money, words: [debit, withdrawal, withdrawals, paid out, soll, belastung, ausgang, lastschrift]}
+    credit:      {type: money, words: [credit, deposit, deposits, paid in, haben, gutschrift, eingang]}
+    amount:      {type: money, words: [amount, betrag, umsatz]}
+    date:        {words: [date, datum, booking date, buchungstag, buchungsdatum, value date, valuta, wertstellung]}
+    description: {words: [description, details, transaction, verwendungszweck, buchungstext, text, reference, empfänger]}
+  require_any: [debit, credit, amount]
+  support_any: [date, description]
+  rightmost: [balance]
+  label_role: description
+  signed_amount: amount        # one +/- "Amount" column instead of Debit and Credit
+
+checks: [bank_balance]
+validators: [iban]
+
+duplicate_keys:
+  - [iban, statement_period]
+  - [opening_balance, closing_balance, statement_period]
