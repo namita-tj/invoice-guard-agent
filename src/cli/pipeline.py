@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from extractors import engine
 from src import llm, tracing
-from src.actor import act, summarise_actions
+from src.actor import _build_audit_entry, _write_audit, act, summarise_actions
 from src.agents import pipeline as agents
 from src.classifier import classify_file
 from src.cli.extraction import (
@@ -178,6 +178,17 @@ def run_agent(
                 ask_for_feedback(file_obs, result)
             continue
 
+        held = _held_reasons(result)
+        if held:
+            print("    ⏸ HELD — needs a person's review, file left where it is\n")
+            action_log.append({"name": file_obs["name"], "action": "held", "message": "; ".join(held)})
+            if not dry_run:
+                _write_audit(_build_audit_entry("held", file_obs, category, Path(file_obs["path"]), None,
+                                                result, action_log[-1]["message"], run_id=run_id))
+            record_extraction(file_obs, result, action_log[-1])
+            learn(file_obs, result, memory)
+            continue
+
         action_result = act(file_obs, category, dry_run=dry_run, classification=result,
                             organised_root=organised_root, run_id=run_id)
         action_log.append(action_result)
@@ -200,6 +211,14 @@ def run_agent(
 
     if collect_feedback:
         print("  💡 Run 'python main.py --stats' to see what the agent has learned.\n")
+
+
+def _held_reasons(result: dict) -> list[str]:
+    """Reasons a document must stay put: it still needs review after any human decision."""
+    record = result.get("invoice_extraction") or result.get("document_extraction")
+    if record and record.get("needs_review"):
+        return record.get("review_reasons") or ["needs review"]
+    return []
 
 
 def make_asker(file_obs: dict, classification: dict, db: str, reader: str | None, index_sensitive: bool):

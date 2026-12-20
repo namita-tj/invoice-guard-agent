@@ -29,12 +29,12 @@ Sample files created by `make_samples.py`:
 |---|---|---|
 | 0-4 s | `dir demo_inbox` shows `nordlicht_april.pdf` | "A new invoice arrives from a vendor I know." |
 | 4-10 s | `python main.py --path demo_inbox --move --feedback --no-index` runs. The output shows `NEEDS REVIEW: vendor memory: IBAN changed ...` | "The numbers add up, but the bank details changed. Classic invoice fraud." |
-| 10-18 s | The prompt `[a] Accept as is  [e] Edit fields  [s] Skip` appears. Press `s` first to keep it queued. | "The agent will not file it on its own." |
+| 10-18 s | The prompt `[a] Accept as is  [e] Edit fields  [s] Skip` appears. Press `s` first to keep it queued. | "The agent will not file it on its own: the file stays in `demo_inbox` and the audit log says HELD." |
 | 18-23 s | `python main.py --review` lists the document with the reason | "It waits in the review queue." |
-| 23-28 s | Phone a vendor (or just say so), then run the same command from step 2 again and press `a` | "I confirmed the new IBAN with the vendor, so I accept it." |
-| 28-30 s | `python main.py --audit --audit-lines 3` shows the move | "Every decision is in the audit log." |
+| 23-28 s | Phone a vendor (or just say so), then run the same command from step 2 again and press `a`; now it is filed | "I confirmed the new IBAN with the vendor, so I accept it." |
+| 28-30 s | `python main.py --audit --audit-lines 3` shows HELD, then MOVED | "Every decision is in the audit log." |
 
-If the second run files nothing, check that `demo_inbox\nordlicht_april.pdf` still exists and that `--move` is present. `python main.py --undo` reverses a run, and `python main.py --clear-memory` plus the "before recording" steps reset the demo.
+If the second run files nothing, check that `demo_inbox\nordlicht_april.pdf` is still there (a held file never moves) and that `--move` is present. `python main.py --undo` reverses a run, and `python main.py --clear-memory` plus the "before recording" steps reset the demo.
 
 ## Screenshots to take
 
