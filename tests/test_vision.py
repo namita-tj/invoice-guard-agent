@@ -206,3 +206,57 @@ def test_call_is_logged(photo, monkeypatch, tmp_path):
     read(photo, GOOD, monkeypatch=monkeypatch)
     entries = [json.loads(x) for x in (tmp_path / "logs" / "llm_calls.jsonl").read_text().splitlines()]
     assert entries[0]["purpose"] == "vision" and entries[0]["model"] == "qwen2.5vl"
+
+
+# ── scanned-PDF handling ───────────────────────────────────────────────────────
+
+def _pdf(tmp_path, text=None, size=(300, 600)):
+    import pymupdf
+
+    path = tmp_path / "doc.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=size[0], height=size[1])
+    if text:
+        page.insert_text((20, 40), text)
+    doc.save(path)
+    doc.close()
+    return path
+
+
+def test_pdf_text_layer_is_empty_for_a_scan_and_never_ocrs(tmp_path, monkeypatch):
+    from src.extractor import pdf_text_layer
+
+    monkeypatch.setattr("src.extractor._ocr_page", lambda page: pytest.fail("OCR must not run"))
+    assert pdf_text_layer(_pdf(tmp_path)) == ""
+    assert "Total 7.50" in pdf_text_layer(_pdf(tmp_path, "Total 7.50"))
+    assert pdf_text_layer(tmp_path / "missing.pdf") == ""
+
+
+def test_large_pages_are_scaled_down(tmp_path):
+    from io import BytesIO
+
+    big = _pdf(tmp_path, size=(800, 1200))  # points: at 150 dpi this would be 1667 x 2500 px
+    (png,) = vision.render_pages(big)
+    assert max(Image.open(BytesIO(png)).size) <= 1520
+    small = _pdf(tmp_path, size=(300, 400))  # small pages keep the default dpi
+    assert max(Image.open(BytesIO(vision.render_pages(small)[0])).size) > 800
+
+
+def test_ocr_fallback_grounds_a_scan_without_running_ocr(photo, monkeypatch):
+    monkeypatch.setattr(vision, "ocr_text", lambda pages: pytest.fail("fallback text should be used"))
+    result = vision.read_document(photo, "receipt", ocr_fallback=OCR, model=ScriptedModel([reply(GOOD)]))
+    assert result.grounded_against == "ocr" and not result.dropped
+
+
+def test_unreadable_ocr_leaves_values_unverified(photo, monkeypatch):
+    result = vision.read_document(photo, "receipt", ocr_fallback="~ ; ' a b", model=ScriptedModel([reply(GOOD)]))
+    assert result.grounded_against == "none"
+
+
+def test_vision_may_replace_a_failed_invoice_but_not_a_clean_one():
+    from src.cli.extraction import _can_improve
+
+    assert _can_improve({"reconciliation": {"status": "mismatch"}, "needs_review": False})
+    assert not _can_improve({"reconciliation": {"status": "ok"}, "needs_review": False})
+    assert _can_improve({"status": "ok", "needs_review": True})
+    assert not _can_improve({"status": "ok", "needs_review": False})
