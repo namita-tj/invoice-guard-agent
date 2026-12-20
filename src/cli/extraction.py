@@ -8,7 +8,10 @@ from src.duplicates import file_sha256, find_duplicates
 from src.extractor import extract_full_text, extract_text
 from src.idp_memory import Memory
 from src.idp_store import all_extractions
+from src.logger import get_logger
 from src.tables import extract_tables
+
+log = get_logger(__name__)
 
 
 def is_invoice(classification: dict) -> bool:
@@ -143,17 +146,18 @@ def attach_invoice_fields(file_obs: dict, classification: dict, ask_fn=None) -> 
 
 
 
-def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> None:
+def attach_vision_fields(file_obs: dict, classification: dict, model=None, force: bool = False) -> None:
     """Read a photo, scan or borderless document with the vision model, then ground and check it.
 
     Runs only for documents ``vision.route`` sends here. The result replaces an existing
-    record only when that record needs review and the vision record is at least as confident.
+    record only when that record needs review and the vision record is at least as confident;
+    with ``force`` (benchmarking) the vision record always replaces it.
     """
     path = file_obs.get("path")
     if not path:
         return
     existing = record_of(classification)
-    reason = vision.route(file_obs, extract_full_text(file_obs), extract_tables(path), existing)
+    reason = vision.route(file_obs, extract_full_text(file_obs), extract_tables(path), existing, force=force)
     if not reason:
         return
     settings = llm.current().for_vision()
@@ -166,6 +170,7 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
         result = vision.read_document(path, doc_type, grounding_text=extract_full_text(file_obs), model=model,
                                       settings=settings, document=file_obs.get("name"))
     except vision.VisionError as exc:
+        log.warning("vision model failed for %s: %s", file_obs.get("name"), exc)
         print(f"    👁  Vision model skipped ({str(exc)[:100]})")
         return
     classification["vision"] = {"reason": reason, "model": settings.label(), "doc_type": result.doc_type}
@@ -173,7 +178,7 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
     if schema is None:
         return
     record = vision.build_record(schema, result)
-    if existing and not (existing.get("needs_review") and record["confidence"] >= existing.get("confidence", 0)):
+    if existing and not force and not (existing.get("needs_review") and record["confidence"] >= existing.get("confidence", 0)):
         return
     for key in ("invoice_extraction", "document_extraction"):
         classification.pop(key, None)

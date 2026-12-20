@@ -256,6 +256,15 @@ To compare with the vision model (needs Ollama running and `ollama pull qwen2.5v
 py -3.12 -m benchmark.run --dataset cord --vision
 ```
 
+By default only documents the router sends (images, scans without a text layer) go to the model, and CORD's PDFs carry OCR text, so few do. For a fair OCR against VLM comparison on the same documents, force all of them through the model:
+
+```powershell
+py -3.12 -m benchmark.run --dataset cord --limit 30 --out benchmark/results/ocr
+py -3.12 -m benchmark.run --dataset cord --limit 30 --vision --vision-mode always --out benchmark/results/vlm
+```
+
+The report lists how many documents the model read and why any call was skipped.
+
 **Read these numbers honestly.** The synthetic documents come from the same project that extracts them, so they measure the pipeline's logic, not its robustness to real-world layouts; treat them as an upper bound.
 
 **Your own documents:** put 15–20 anonymised files in `benchmark/real/` (git-ignored) and run

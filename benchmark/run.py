@@ -93,7 +93,7 @@ LLM_STATS = {"calls": 0, "failures": 0}  # classifier calls in this run, so a de
 
 
 def process(path: Path, with_llm: bool, history: list[dict] | None = None, memory=None,
-            vision: bool = False) -> dict:
+            vision: bool = False, vision_mode: str = "auto") -> dict:
     extraction, engine, _, classify_file, _ = _pipeline()
     import src.classifier as classifier
 
@@ -118,7 +118,7 @@ def process(path: Path, with_llm: bool, history: list[dict] | None = None, memor
         extraction.attach_invoice_fields(file_obs, classification)
         extraction.attach_document_fields(file_obs, classification)
         if vision:
-            extraction.attach_vision_fields(file_obs, classification)
+            extraction.attach_vision_fields(file_obs, classification, force=vision_mode == "always")
         extraction.attach_duplicates(file_obs, classification, history=history if history is not None else [])
         if memory is not None:
             extraction.apply_memory(classification, memory)
@@ -227,7 +227,8 @@ def score(rows: list[dict]) -> dict:
 
 
 def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, ...] = (),
-             allow_unverified: bool = False, vision: bool = False) -> dict:
+             allow_unverified: bool = False, vision: bool = False,
+             vision_mode: str = "auto", limit: int | None = None) -> dict:
     import src.memory as memory
     from src.idp_memory import Memory
     from src.tables import clear_cache
@@ -241,6 +242,8 @@ def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, .
         raise SystemExit(f"{len(unverified)} label(s) are not verified yet ({', '.join(unverified[:5])}...). "
                          "Check each against its document and set \"verified\": true, so the benchmark does not "
                          "grade the pipeline against its own guesses. (--allow-unverified overrides this.)")
+    if limit:
+        labels = labels[:limit]
     rows: list[dict] = []
     history: list[dict] = []  # what the agent has already seen, for duplicate detection
     started = time.perf_counter()
@@ -253,7 +256,7 @@ def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, .
                     continue
                 clear_cache()
                 path = corpus / label["file"]
-                result = process(path, with_llm, history, vendor_memory, vision)
+                result = process(path, with_llm, history, vendor_memory, vision, vision_mode)
                 history.append(result["history_entry"])
                 truth = label["truth"]
                 rows.append({
@@ -298,6 +301,8 @@ def evaluate(corpus: Path, with_llm: bool = False, exclude_formats: tuple[str, .
         "corpus": str(corpus),
         "with_llm": with_llm,
         "vision": vision,
+        "vision_mode": vision_mode,
+        "vision_skip_reasons": dict(Counter(line for r in rows for line in r["vision_skipped"])),
         "llm_calls": LLM_STATS["calls"],
         "llm_failures": LLM_STATS["failures"],
         "vision_documents": sum(r["vision_used"] for r in rows),
@@ -330,7 +335,7 @@ def to_markdown(result: dict) -> str:
         "# Extraction benchmark",
         "",
         f"{o['documents']} documents · LLM {'on' if result['with_llm'] else 'off'}"
-        f"{' · vision on' if result.get('vision') else ''} · {result['seconds']} s",
+        f"{' · vision ' + result.get('vision_mode', 'auto') if result.get('vision') else ''} · {result['seconds']} s",
         "",
         "| Metric | Result |",
         "|---|---|",
@@ -357,6 +362,8 @@ def to_markdown(result: dict) -> str:
     if result.get("vision"):
         lines[2:2] = [f"Vision model read {result['vision_documents']} documents; "
                       f"{result['vision_skipped']} were skipped because the model failed", ""]
+        for reason, count in result.get("vision_skip_reasons", {}).items():
+            lines.insert(4, f"- {count} x {reason}")
     for key, title in (("doc_type", "By document type"), ("fmt", "By file format"), ("lang", "By language")):
         lines += [f"## {title}", "",
                   "| Slice | Docs | Type ok | Fields (pipeline) | Fields (text only) | Verified | Errors caught | False reviews |",
@@ -423,6 +430,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--with-llm", action="store_true", help="let the classifier call Ollama")
     parser.add_argument("--vision", action="store_true",
                         help="read photos and scans with the vision model (default: local Ollama qwen2.5vl)")
+    parser.add_argument("--vision-mode", choices=("auto", "always"), default="auto",
+                        help="auto: only documents the router sends (images, scans); always: every document "
+                             "(for a fair OCR vs VLM comparison)")
+    parser.add_argument("--limit", type=int, help="score only the first N documents of the corpus")
     parser.add_argument("--vision-model", help="override the vision model, e.g. qwen2.5vl:3b")
     parser.add_argument("--exclude-format", action="append", default=[],
                         help="skip a format, e.g. pdf_borderless (repeatable)")
@@ -450,7 +461,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.corpus:
             build_corpus(corpus, n=args.n, seed=args.seed)
         result = evaluate(corpus, with_llm=args.with_llm, exclude_formats=tuple(args.exclude_format),
-                          allow_unverified=args.allow_unverified, vision=args.vision)
+                          allow_unverified=args.allow_unverified, vision=args.vision, vision_mode=args.vision_mode, limit=args.limit)
 
     if args.with_llm and result["llm_calls"] and result["llm_failures"] == result["llm_calls"]:
         print(f"ERROR: all {result['llm_calls']} classifier model calls failed; this run measured the rules, "

@@ -59,6 +59,7 @@ def test_routing():
     assert "no tables" in vision.route({"path": "a.pdf", "extension": ".pdf"}, "x" * 200, [], missing)
     assert vision.route({"path": "a.pdf", "extension": ".pdf"}, "x" * 200, [], {"review_reasons": []}) is None
     assert vision.route({"path": "a.docx", "extension": ".docx"}, "", []) is None
+    assert vision.route({"path": "a.pdf", "extension": ".pdf"}, "x" * 200, [{"t": 1}], force=True)  # benchmark
 
 
 # ── settings ───────────────────────────────────────────────────────────────────
@@ -206,3 +207,14 @@ def test_call_is_logged(photo, monkeypatch, tmp_path):
     read(photo, GOOD, monkeypatch=monkeypatch)
     entries = [json.loads(x) for x in (tmp_path / "logs" / "llm_calls.jsonl").read_text().splitlines()]
     assert entries[0]["purpose"] == "vision" and entries[0]["model"] == "qwen2.5vl"
+
+
+def test_forced_vision_replaces_a_confident_record(photo, monkeypatch):
+    monkeypatch.setattr(vision, "ocr_text", lambda pages: OCR)
+    old = {"doc_type": "receipt", "fields": {"merchant": "Old"}, "needs_review": False, "confidence": 0.99,
+           "line_items": [], "checks": [], "status": "ok", "review_reasons": []}
+    classification = {"category": "Documents", "subcategory": "receipt", "document_extraction": old}
+    attach_vision_fields(file_obs(photo), classification, model=ScriptedModel([reply(GOOD)]))
+    assert classification["document_extraction"] is old  # normal run: a clean record is kept
+    attach_vision_fields(file_obs(photo), classification, model=ScriptedModel([reply(GOOD)]), force=True)
+    assert classification["document_extraction"]["fields"]["merchant"] == "Corner Bakery"

@@ -59,8 +59,14 @@ class VisionResult:
 
 # ── routing ────────────────────────────────────────────────────────────────────
 
-def route(file_obs: dict, text: str, tables: list[dict], record: dict | None = None) -> str | None:
-    """Why this document should go to the VLM, or None when the table/text path is enough."""
+def route(file_obs: dict, text: str, tables: list[dict], record: dict | None = None,
+          force: bool = False) -> str | None:
+    """Why this document should go to the VLM, or None when the table/text path is enough.
+
+    ``force`` sends every document (for benchmarking the VLM against the text path).
+    """
+    if force:
+        return "forced (benchmark)"
     path = Path(file_obs.get("path", ""))
     ext = str(file_obs.get("extension") or path.suffix).lower()
     if ext in IMAGE_EXTENSIONS:
