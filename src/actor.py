@@ -316,7 +316,8 @@ def show_audit_log(last_n: int = 20) -> None:
         name = e["name"]
         cat = e.get("category", "")
         sensitive = " ⚠ SENSITIVE" if e.get("is_sensitive") else ""
-        print(f"  {ts}  [{action:8s}]  {name} → {cat}{sensitive}")
+        target = "(left in place)" if e["action"] == "held" else f"→ {cat}"
+        print(f"  {ts}  [{action:8s}]  {name} {target}{sensitive}")
 
     print("─────────────────────────────────────────\n")
 
