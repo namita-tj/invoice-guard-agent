@@ -238,6 +238,16 @@ Run on a Windows laptop (Python 3.12, NVIDIA GPU) in 571 s. **On photographed re
 
 A first run with `--with-llm` scored 0 % on everything, including the text-only baseline, which does not use the model at all. That points at OCR returning no text (Tesseract not working), not at the LLM, and OCR failures were silent. They are not any more: the benchmark checks Tesseract and Ollama before it starts, stops with a message, and the report shows how many classifier calls failed.
 
+**Local LLM classifier comparison** (30 CORD receipts: 20 the rules call unknown, 10 they already get right; Ollama on the same laptop):
+
+| Mode | Runtime | Rescued from unknown (of 20) | Regressed from known (of 10) | Fields correct / wrong / missed | Precision |
+|---|---|---|---|---|---|
+| rules only | 0.2 s | 0 | 0 | 8 / 6 / 29 | 57.1 % |
+| `llama3.2` | 284 s (~9.5 s/doc) | 0 | 0 | 9 / 9 / 25 | 50.0 % |
+| `qwen2.5:7b` | 530 s (~17.7 s/doc) | 1 (`cord_0018`) | 0 | 9 / 10 / 24 | 47.4 % |
+
+On photographed receipts a local LLM classifier is about 1,000 to 2,500 times slower than the rules and does not make the extraction more precise: it rescued one document in twenty and added wrong fields. The bottleneck is what OCR reads, not how the document is classified, so the LLM stays optional and the vision model is the next thing to measure.
+
 Every benchmark report also lists **provenance coverage** (the share of extracted fields that record where they came from) and **check coverage** (the share of extracted documents on which at least one arithmetic check could run).
 
 To compare with the vision model (needs Ollama running and `ollama pull qwen2.5vl`):
