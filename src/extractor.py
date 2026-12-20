@@ -127,12 +127,12 @@ def extract_document(file_obs: dict, max_chars: int = 20000) -> dict:
 
 def pdf_text_layer(path: Path | str, max_chars: int = 4000) -> str:
     """Embedded PDF text layer only (never OCR), used to detect scanned PDFs."""
-    import fitz
+    import pymupdf
 
     path = Path(path)
     if path.suffix.lower() != ".pdf" or not path.exists():
         return ""
-    doc = fitz.open(path)
+    doc = pymupdf.open(path)
     chunks: list[str] = []
     try:
         for page in doc:
@@ -155,7 +155,7 @@ def _extract_pdf(path: Path, max_chars: int) -> str:
 
 
 def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
-    import fitz
+    import pymupdf
 
     try:
         stat = path.stat()
@@ -163,7 +163,7 @@ def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
     except OSError:
         file_key = None
 
-    doc = fitz.open(path)
+    doc = pymupdf.open(path)
     chunks = []
     try:
         for page in doc:

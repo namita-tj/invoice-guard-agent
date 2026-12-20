@@ -143,6 +143,15 @@ def attach_invoice_fields(file_obs: dict, classification: dict, ask_fn=None) -> 
 
 
 
+def _can_improve(record: dict) -> bool:
+    """A record the vision model may replace: it needs review or its checks did not pass.
+
+    Invoice records keep their status under ``reconciliation``, other types at the top level.
+    """
+    status = record.get("status") or (record.get("reconciliation") or {}).get("status")
+    return bool(record.get("needs_review")) or status != "ok"
+
+
 def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> None:
     """Read a photo, scan or borderless document with the vision model, then ground and check it.
 
@@ -176,8 +185,7 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
     if schema is None:
         return
     record = vision.build_record(schema, result)
-    can_improve = existing.get("needs_review") or existing.get("status") != "ok" if existing else True
-    if existing and not (can_improve and record["confidence"] >= existing.get("confidence", 0)):
+    if existing and not (_can_improve(existing) and record["confidence"] >= existing.get("confidence", 0)):
         return
     for key in ("invoice_extraction", "document_extraction"):
         classification.pop(key, None)
