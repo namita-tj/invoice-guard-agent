@@ -117,6 +117,25 @@ def test_feedback_review_corrects_fields_before_the_move(env, monkeypatch):
     assert pending_reviews() == []
 
 
+def test_skipped_review_holds_file_in_place(env, monkeypatch):
+    fake_tablerag.install(monkeypatch, ingest=lambda doc: fake_tablerag.invoice_ingest(doc, total="1,482.00"))
+    answers = iter(["s", "s"])  # skip the review, skip the feedback question
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    pipeline.run_agent(dry_run=False, collect_feedback=True, table_rag_db=env["db"])
+    assert env["pdf"].exists()
+    assert not (env["tmp"] / "Organised").exists()
+    assert _audit(env)[0]["action"] == "held"
+    assert pending_reviews()[0]["path"] == str(env["pdf"])
+    assert env["indexed"] == []
+
+
+def test_flagged_invoice_without_feedback_is_held(env, monkeypatch):
+    fake_tablerag.install(monkeypatch, ingest=lambda doc: fake_tablerag.invoice_ingest(doc, total="1,482.00"))
+    pipeline.run_agent(dry_run=False, table_rag_db=env["db"])
+    assert env["pdf"].exists()
+    assert _audit(env)[0]["action"] == "held"
+
+
 def test_reader_enables_table_rag_fallback(env, monkeypatch):
     seen = {}
 
