@@ -8,3 +8,6 @@ bench-results
 evals/results
 tests
 docs
+memory.json
+idp_memory.json
+table-rag-index.db

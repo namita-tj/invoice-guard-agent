@@ -8,7 +8,8 @@ COPY agents ./agents
 COPY extractors ./extractors
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir ".[api,free]" \
-    && /opt/venv/bin/pip uninstall -y invoice-guard-agent
+    && /opt/venv/bin/pip uninstall -y invoice-guard-agent \
+    && ! ls -d /opt/venv/lib/python3.12/site-packages/src /opt/venv/lib/python3.12/site-packages/extractors 2>/dev/null
 
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr \
@@ -21,7 +22,8 @@ COPY --from=build /opt/venv /opt/venv
 COPY src /app/src
 COPY agents /app/agents
 COPY extractors /app/extractors
-RUN ln -s /data/logs /app/logs \
+RUN rm -rf /app/logs /app/src/memory.json /app/src/idp_memory.json \
+    && ln -s /data/logs /app/logs \
     && ln -s /data/memory.json /app/src/memory.json \
     && ln -s /data/idp_memory.json /app/src/idp_memory.json
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 IDP_API_DIR=/data/uploads
