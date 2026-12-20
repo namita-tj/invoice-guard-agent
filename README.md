@@ -591,3 +591,14 @@ Unit tests use a fake `tablerag` module, so they need neither Ollama nor table-r
 - **Not covered:** contracts and other prose documents (they need text or LLM extraction, not tables), multi-document PDFs, a watch folder, and export to accounting/ERP systems.
 - table-rag identifies a document by its file name, so two different PDFs with the same name share one index entry.
 - Memory matching by extension is broad: one correction for a `.xyz` file applies to every `.xyz` file at `0.92` confidence.
+
+## HTTP API
+
+```
+pip install -e ".[api]"
+uvicorn src.api:app
+```
+
+`POST /documents` (multipart `file`) returns the extracted fields, duplicate flag and guardrail findings;
+`GET /documents/{id}` returns a stored result; `GET /healthz` is the health check; interactive docs are at `/docs`.
+The model is chosen with the same `IDP_LLM_PROVIDER` / `IDP_LLM_MODEL` variables as the CLI (default: local Ollama).

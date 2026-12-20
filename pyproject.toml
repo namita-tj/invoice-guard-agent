@@ -34,12 +34,14 @@ anthropic = ["langchain-anthropic>=1.0"]
 openai = ["langchain-openai>=1.0"]
 # Optional Langfuse tracing (IDP_LANGFUSE=1; see docs/tracing.md).
 tracing = ["langfuse>=3.0"]
+# HTTP API (uvicorn src.api:app).
+api = ["fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.9", "httpx>=0.27"]
 # Public benchmark datasets (python -m benchmark.datasets).
 datasets = ["huggingface_hub", "pyarrow"]
 free = ["invoice-guard-agent[groq,openrouter,google]"]
 hosted = ["invoice-guard-agent[free,anthropic,openai]"]
 dev = [
-    "invoice-guard-agent[hosted]",
+    "invoice-guard-agent[hosted,api]",
     "pytest==8.3.5",
     "pytest-cov==6.1.0",
     "ruff>=0.8",
@@ -85,4 +87,4 @@ warn_unused_ignores = true
 explicit_package_bases = true
 follow_imports = "silent"  # report only the files listed below
 # Type-checked so far: the CLI. Widen this list as the rest of the code is annotated.
-files = ["src/cli", "src/llm.py"]
+files = ["src/cli", "src/llm.py", "src/api.py"]
