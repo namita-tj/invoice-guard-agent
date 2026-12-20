@@ -2,6 +2,10 @@
 
 # Invoice Guard Agent
 
+![Demo: a known vendor's invoice arrives with new bank details, and the agent holds it for review](docs/images/demo.gif)
+
+A known vendor's invoice arrives with new bank details. The agent holds it until a person accepts it. (Terminal replay of a real run.)
+
 An agent that reads supplier invoices, receipts and bank statements for a small business and checks them before anything is paid. It catches duplicate invoices and changed bank details, the usual pattern in invoice fraud. Anything doubtful goes to a person, and everything it files can be undone.
 
 (Formerly `local-idp-agent`. The `idp` and `idp-mcp` commands still work.)
