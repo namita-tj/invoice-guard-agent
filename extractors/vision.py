@@ -86,7 +86,12 @@ def render_pages(path: str | Path, max_pages: int = MAX_PAGES, dpi: int = RENDER
     except Exception as exc:
         raise VisionError(f"cannot open {Path(path).name}: {exc}") from exc
     try:
-        return [page.get_pixmap(dpi=dpi).tobytes("png") for page in list(doc)[:max_pages]]
+        pages = []
+        for page in list(doc)[:max_pages]:
+            longest_pt = max(page.rect.width, page.rect.height, 1.0)
+            page_dpi = int(min(dpi, max(72, round(1500 * 72 / longest_pt))))
+            pages.append(page.get_pixmap(dpi=page_dpi).tobytes("png"))
+        return pages
     finally:
         doc.close()
 
@@ -97,9 +102,18 @@ def ocr_text(png_pages: list[bytes]) -> str:
         import io
 
         import pytesseract
-        from PIL import Image
+        from PIL import Image, ImageOps
 
-        return "\n".join(pytesseract.image_to_string(Image.open(io.BytesIO(png))) for png in png_pages)
+        from src.extractor import _adaptive_threshold, _configure_tesseract
+
+        _configure_tesseract(pytesseract)
+        parts: list[str] = []
+        for png in png_pages:
+            gray = Image.open(io.BytesIO(png)).convert("L")
+            contrast = ImageOps.autocontrast(gray, cutoff=1)
+            parts.append(pytesseract.image_to_string(contrast, config="--psm 6", timeout=15))
+            parts.append(pytesseract.image_to_string(_adaptive_threshold(contrast), config="--psm 4", timeout=15))
+        return "\n".join(parts)
     except Exception as exc:
         log.warning("OCR failed (%s: %s); vision answers cannot be checked against the page",
                     type(exc).__name__, str(exc)[:100])
@@ -153,7 +167,10 @@ def _alnum(text: Any) -> str:
 
 def _numbers_in(text: str) -> set[float]:
     found: set[float] = set()
-    for token in re.findall(r"\d[\d.,' ]*\d|\d", text):
+    # Non-space tokens first so adjacent columns ("2 60,000") are not glued into "260,000",
+    # plus OCR thousands-separator tokens with stray spaces ("43 , 000").
+    tokens = re.findall(r"\d[\d.,']*\d|\d", text) + re.findall(r"\d{1,3}(?:\s*[.,]\s*\d{3})+", text)
+    for token in tokens:
         value = engine.parse_money(token)
         if value is not None:
             found.add(abs(value))
@@ -192,8 +209,9 @@ def _image_message(prompt: str, pages: list[bytes]):
     return HumanMessage(content=content)
 
 
-def read_document(path: str | Path, doc_type: str | None = None, *, grounding_text: str = "", model=None,
-                  settings: llm.LLMSettings | None = None, document: str | None = None) -> VisionResult:
+def read_document(path: str | Path, doc_type: str | None = None, *, grounding_text: str = "",
+                  ocr_fallback: str = "", model=None, settings: llm.LLMSettings | None = None,
+                  document: str | None = None) -> VisionResult:
     """Ask the VLM to read one document and ground its answer. ``model`` is injected in tests."""
     settings = settings or llm.current().for_vision()
     schema = engine.get_schema(doc_type) if doc_type else None
@@ -201,7 +219,7 @@ def read_document(path: str | Path, doc_type: str | None = None, *, grounding_te
     if not pages:
         raise VisionError("the document has no pages")
     if model is None:
-        model = llm.chat_model(settings, json_mode=True, timeout=300)
+        model = llm.chat_model(settings, json_mode=False, timeout=300)
     started = time.perf_counter()
     try:
         reply = model.invoke([_image_message(build_prompt(schema), pages)])
@@ -215,14 +233,17 @@ def read_document(path: str | Path, doc_type: str | None = None, *, grounding_te
     schema = schema or (engine.get_schema(found_type) if found_type else None)
     if schema is None:
         return VisionResult(None, {}, [], {})
-    return _ground(schema, data, grounding_text, pages)
+    return _ground(schema, data, grounding_text, pages, ocr_fallback=ocr_fallback)
 
 
-def _ground(schema: engine.DocSchema, data: dict, grounding_text: str, pages: list[bytes]) -> VisionResult:
+def _ground(schema: engine.DocSchema, data: dict, grounding_text: str, pages: list[bytes],
+            ocr_fallback: str = "") -> VisionResult:
     text, where = (grounding_text, "text-layer") if len(grounding_text.strip()) >= MIN_TEXT_CHARS else ("", "none")
     if not text:
-        text = ocr_text(pages)
-        where = "ocr" if text.strip() else "none"
+        text = ocr_fallback if ocr_fallback.strip() else ocr_text(pages)
+        # If OCR could not read even a single 2+ digit number, it is unreadable noise rather than
+        # a usable reference text; keep values as vlm-unverified so a person reviews them.
+        where = "ocr" if (text.strip() and re.search(r"\d{2,}", text)) else "none"
     numbers = _numbers_in(text) if text else set()
     verified = where != "none"
     method = "vlm" if verified else "vlm-unverified"

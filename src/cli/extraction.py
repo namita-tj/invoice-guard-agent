@@ -5,7 +5,7 @@ from extractors.invoice import InvoiceOutput, extract_invoice_fields
 from extractors.invoice_tables import _invoice_shape, build_invoice_record
 from src import llm
 from src.duplicates import file_sha256, find_duplicates
-from src.extractor import extract_full_text, extract_text
+from src.extractor import extract_full_text, extract_text, pdf_text_layer
 from src.idp_memory import Memory
 from src.idp_store import all_extractions
 from src.tables import extract_tables
@@ -153,7 +153,9 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
     if not path:
         return
     existing = record_of(classification)
-    reason = vision.route(file_obs, extract_full_text(file_obs), extract_tables(path), existing)
+    is_pdf = str(path).lower().endswith(".pdf")
+    embedded_text = pdf_text_layer(path) if is_pdf else extract_full_text(file_obs)
+    reason = vision.route(file_obs, embedded_text, extract_tables(path), existing)
     if not reason:
         return
     settings = llm.current().for_vision()
@@ -162,9 +164,10 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
               "(use --allow-cloud-sensitive to allow)")
         return
     doc_type = document_type(classification)
+    ocr_cached = extract_full_text(file_obs) if is_pdf and len(embedded_text.strip()) < vision.MIN_TEXT_CHARS else ""
     try:
-        result = vision.read_document(path, doc_type, grounding_text=extract_full_text(file_obs), model=model,
-                                      settings=settings, document=file_obs.get("name"))
+        result = vision.read_document(path, doc_type, grounding_text=embedded_text, ocr_fallback=ocr_cached,
+                                      model=model, settings=settings, document=file_obs.get("name"))
     except vision.VisionError as exc:
         print(f"    👁  Vision model skipped ({str(exc)[:100]})")
         return
@@ -173,7 +176,8 @@ def attach_vision_fields(file_obs: dict, classification: dict, model=None) -> No
     if schema is None:
         return
     record = vision.build_record(schema, result)
-    if existing and not (existing.get("needs_review") and record["confidence"] >= existing.get("confidence", 0)):
+    can_improve = existing.get("needs_review") or existing.get("status") != "ok" if existing else True
+    if existing and not (can_improve and record["confidence"] >= existing.get("confidence", 0)):
         return
     for key in ("invoice_extraction", "document_extraction"):
         classification.pop(key, None)

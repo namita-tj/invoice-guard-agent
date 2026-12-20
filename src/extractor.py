@@ -125,6 +125,27 @@ def extract_document(file_obs: dict, max_chars: int = 20000) -> dict:
     return envelope
 
 
+def pdf_text_layer(path: Path | str, max_chars: int = 4000) -> str:
+    """Embedded PDF text layer only (never OCR), used to detect scanned PDFs."""
+    import fitz
+
+    path = Path(path)
+    if path.suffix.lower() != ".pdf" or not path.exists():
+        return ""
+    doc = fitz.open(path)
+    chunks: list[str] = []
+    try:
+        for page in doc:
+            text = page.get_text("text").strip()
+            if text:
+                chunks.append(text)
+            if sum(len(c) for c in chunks) >= max_chars:
+                break
+    finally:
+        doc.close()
+    return "\n".join(chunks)[:max_chars]
+
+
 def _extract_pdf(path: Path, max_chars: int) -> str:
     """Primary: table-rag (page text plus tables). Fallback: PyMuPDF text, then OCR."""
     text = text_from_ingest(ingest_pdf(path))
