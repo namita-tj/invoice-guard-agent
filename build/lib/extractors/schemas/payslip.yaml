@@ -1,0 +1,39 @@
+# Payslip: earnings and deductions; gross minus deductions must equal net pay.
+doc_type: payslip
+title: Payslip
+sensitive: true             # salary data: never indexed unless --index-sensitive
+
+fields:
+  employee:         {type: text, from_headers: true}
+  employer:         {type: text, from_headers: true}
+  pay_period:       {type: text, from_headers: true}
+  gross_pay:        {type: money, required: true, question: "What is the gross pay?",
+                     text_patterns: ['(?:gross pay|gross salary|gesamtbrutto|gesamt-brutto|bruttoverdienst)[:\s]*([-−]?[\d.,]+)']}
+  total_deductions: {type: money,
+                     text_patterns: ['(?:total deductions|summe abzüge|abzüge gesamt)[:\s]*([-−]?[\d.,]+)']}
+  net_pay:          {type: money, required: true, question: "What is the net pay?",
+                     text_patterns: ['(?:net pay|net salary|take[- ]home pay|auszahlungsbetrag|nettoverdienst|nettobezüge)[:\s]*([-−]?[\d.,]+)']}
+  currency:         {type: currency}
+
+label_rules:
+  - {field: total_deductions, starts: [total deductions, deductions total, summe abzüge, abzüge gesamt, gesetzliche abzüge, total abzüge]}
+  - {field: gross_pay,        starts: [gross pay, gross salary, gross earnings, total gross, gesamtbrutto, gesamt-brutto, bruttoverdienst, bruttobezüge, brutto]}
+  - {field: net_pay,          starts: [net pay, net salary, take home pay, take-home pay, nettoverdienst, nettobezüge, netto, auszahlungsbetrag, auszahlung]}
+  - {field: employee,         starts: [employee, employee name, mitarbeiter, arbeitnehmer, name]}
+  - {field: employer,         starts: [employer, company, arbeitgeber, firma]}
+  - {field: pay_period,       starts: [pay period, period, abrechnungszeitraum, abrechnungsmonat, zeitraum, month, monat]}
+
+line_items:
+  columns:
+    description: {words: [description, lohnart, bezeichnung, item, type, component, art, earnings, deductions]}
+    amount:      {type: money, words: [amount, betrag, current, this period, aktuell, eur]}
+  require_any: [amount]
+  support_any: [description]
+  rightmost: [amount]
+  label_role: description
+
+derive: [deduction_kind]
+checks: [payslip_net]
+
+duplicate_keys:
+  - [employee, employer, pay_period]
