@@ -620,5 +620,4 @@ curl.exe -F "file=@invoice.pdf" http://localhost:8000/documents
 ```
 
 The image runs as a non-root user with Tesseract installed. Uploads, memory and logs live on the `idp-data` volume;
-model files on `ollama-models`. For a hosted provider set `IDP_LLM_PROVIDER` and its API key in `.env`
-(the hosted extras are not in the image; add them to the `pip install` line in the Dockerfile if needed).
+model files on `ollama-models`. For a hosted provider set `IDP_LLM_PROVIDER` and its API key in `.env`.

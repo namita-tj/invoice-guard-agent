@@ -7,7 +7,7 @@ COPY src ./src
 COPY agents ./agents
 COPY extractors ./extractors
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir ".[api]"
+    && /opt/venv/bin/pip install --no-cache-dir ".[api,free]"
 
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr \
