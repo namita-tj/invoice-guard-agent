@@ -34,7 +34,7 @@ Sample files created by `make_samples.py`:
 | 23-28 s | Phone a vendor (or just say so), then run the same command from step 2 again and press `a`; now it is filed | "I confirmed the new IBAN with the vendor, so I accept it." |
 | 28-30 s | `python main.py --audit --audit-lines 3` shows HELD, then MOVED | "Every decision is in the audit log." |
 
-If the second run files nothing, check that `demo_inbox\nordlicht_april.pdf` is still there (a held file never moves) and that `--move` is present. `python main.py --undo` reverses a run, and `python main.py --clear-memory` plus the "before recording" steps reset the demo.
+If the second run files nothing, check that `demo_inbox\nordlicht_april.pdf` is still there (a held file never moves) and that `--move` is present. `python main.py --undo` reverses a run, and `python main.py --clear-memory` (answer `y` to both questions, the second clears the duplicate history) plus the "before recording" steps reset the demo.
 
 ## Screenshots to take
 

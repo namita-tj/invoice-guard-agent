@@ -15,6 +15,7 @@ from src.cli.commands import (
     run_undo,
 )
 from src.cli.pipeline import run_agent
+from src.idp_store import clear_records
 from src.memory import clear_memory, show_stats
 from src.reports import REPORTS
 from src.table_rag import DEFAULT_DB
@@ -181,6 +182,9 @@ def main(argv: list[str] | None = None) -> int:
         confirm = input("Clear all learned patterns? [y/N]: ")
         if confirm.lower() == "y":
             clear_memory()
+            if input("Also clear extraction and review records (duplicate history)? [y/N]: ").lower() == "y":
+                clear_records()
+                print("Records cleared")
         else:
             print("Cancelled.")
 
