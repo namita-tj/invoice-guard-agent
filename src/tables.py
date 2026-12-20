@@ -62,8 +62,11 @@ def _cache_key(path: Path) -> tuple | None:
 
 
 def clear_cache() -> None:
+    from src.extractor import clear_ocr_cache
+
     _INGEST_CACHE.clear()
     _TABLE_CACHE.clear()
+    clear_ocr_cache()
 
 
 def ingest_pdf(path: Path | str):

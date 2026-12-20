@@ -59,12 +59,19 @@ def _infer_document_type(text: str) -> str:
         "nda": ["non-disclosure", "confidential", "shall not disclose"],
         "report": ["executive summary", "findings", "methodology", "conclusion"],
         "receipt": ["receipt", "paid", "transaction", "thank you for your purchase", "kassenbon",
-                    "vielen dank für ihren einkauf", "bon-nr"],
+                    "vielen dank für ihren einkauf", "bon-nr",
+                    "cash", "change", "tunai", "kembali", "ppn", "pb1", "pb-1", "subtotal", "subttl",
+                    "total", "tax", "items"],
         "lab_result": ["specimen", "result", "reference range", "normal", "abnormal"],
     }
     for doc_type, keywords in signals.items():
         if sum(keyword in text_lower for keyword in keywords) >= 2:
             return doc_type
+    # Short, noisy (OCR'd) till receipts often carry a single recognisable line: "CASH 91000",
+    # "SUBTOTAL 11,000", "PB1 10%". One such line in a short text is enough, once nothing else matched.
+    if len(text_lower) < 12000 and re.search(
+            r"\b(?:cash|change|tunai|kembali|subtotal|subttl|pb-?\s?1|ppn)\b", text_lower):
+        return "receipt"
     return "unknown"
 
 

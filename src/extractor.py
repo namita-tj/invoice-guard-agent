@@ -136,6 +136,12 @@ def _extract_pdf(path: Path, max_chars: int) -> str:
 def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
     import fitz
 
+    try:
+        stat = path.stat()
+        file_key: tuple | None = (str(path), stat.st_size, stat.st_mtime_ns)
+    except OSError:
+        file_key = None
+
     doc = fitz.open(path)
     chunks = []
     try:
@@ -145,7 +151,8 @@ def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
                 blocks = sorted(blocks, key=lambda block: (block[1], block[0]))
                 page_text = "\n".join(block[4] for block in blocks)
             else:
-                page_text = _ocr_page(page)
+                page_key = (*file_key, page.number) if file_key is not None else None
+                page_text = _ocr_page(page, cache_key=page_key)
             chunks.append(page_text)
             if sum(len(chunk) for chunk in chunks) >= max_chars:
                 break
@@ -154,16 +161,77 @@ def _extract_pdf_legacy(path: Path, max_chars: int) -> str:
     return "\n".join(chunks)
 
 
-def _ocr_page(page) -> str:
+_TESSERACT_WINDOWS = (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+                      r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe")
+_OCR_CACHE: dict[tuple, str] = {}
+
+
+def clear_ocr_cache() -> None:
+    _OCR_CACHE.clear()
+
+
+def _configure_tesseract(pytesseract) -> None:
+    """Use tesseract from PATH, else the default Windows install location."""
+    import os
+    import shutil
+
+    if shutil.which("tesseract") or os.environ.get("TESSERACT_CMD"):
+        if os.environ.get("TESSERACT_CMD"):
+            pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
+        return
+    for candidate in _TESSERACT_WINDOWS:
+        if os.path.exists(candidate):
+            pytesseract.pytesseract.tesseract_cmd = candidate
+            return
+
+
+def _adaptive_threshold(image, block: int = 41, offset: int = 12):
+    """Local-mean binarisation: copes with the uneven lighting of photographed receipts."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    local_mean = np.asarray(image.filter(ImageFilter.BoxBlur(block // 2)), dtype=np.int16)
+    pixels = np.asarray(image, dtype=np.int16)
+    return Image.fromarray(np.where(pixels < local_mean - offset, 0, 255).astype(np.uint8))
+
+
+def _ocr_page(page, cache_key: tuple | None = None) -> str:
+    """OCR one page several ways and return all readings, best first.
+
+    No single preprocessing wins on photographed receipts (measured on CORD: adaptive binarisation
+    reads 15/43 labelled amounts, plain grayscale 11/43, together 21/43, while the best of any
+    variant per receipt is 22/43). Field extraction takes the first match in the text, so the
+    readings are simply concatenated. Cached per (file, size, mtime, page) so classification,
+    extraction and the benchmark baseline do not re-OCR the same scan.
+    """
+    if cache_key is not None and cache_key in _OCR_CACHE:
+        return _OCR_CACHE[cache_key]
     try:
         import io
 
         import pytesseract
-        from PIL import Image
+        from PIL import Image, ImageOps
 
-        pix = page.get_pixmap()
-        image = Image.open(io.BytesIO(pix.tobytes()))
-        return pytesseract.image_to_string(image)
+        _configure_tesseract(pytesseract)
+        # Normalise to ~2000 px on the long edge: low-res crops get upscaled (up to 350 dpi),
+        # while 12-MP smartphone photos wrapped in PDFs do not blow up to 48-MP images.
+        longest_pt = max(page.rect.width, page.rect.height, 1.0)
+        dpi = int(min(350, max(72, round(2000 * 72 / longest_pt))))
+        pix = page.get_pixmap(dpi=dpi)
+        gray = Image.open(io.BytesIO(pix.tobytes())).convert("L")
+        contrast = ImageOps.autocontrast(gray, cutoff=1)
+        adaptive = _adaptive_threshold(contrast)
+        readings = [(adaptive, 4), (adaptive, 6), (contrast, 6), (gray, 6)]
+        parts: list[str] = []
+        for img, psm in readings:
+            try:
+                parts.append(pytesseract.image_to_string(img, config=f"--psm {psm}", timeout=15))
+            except RuntimeError:  # pytesseract timeout on speckled photo backgrounds
+                continue
+        text = "\n".join(parts)
+        if cache_key is not None:
+            _OCR_CACHE[cache_key] = text
+        return text
     except Exception as exc:
         _warn_ocr_once(exc)
         return ""

@@ -6,10 +6,15 @@ fields:
   merchant:       {type: text, from_headers: true}
   receipt_no:     {type: text, from_headers: true}
   date:           {type: text, from_headers: true}
+  # OCR'd receipts (Indonesian CORD style): "TOTAL 46 ,000", "TOTAL (Qty 2.00)60,000", "PB-1 10% 2.818"
+  # Match the rightmost non-% non-zero money token on a TOTAL / VAT line so item counts ("TOTAL 4 61,799")
+  # and tax rates ("PB1 10% | 5,600") are skipped in favour of the actual amount.
   total_amount:   {type: money, required: true, question: "What is the total paid?",
-                   text_patterns: ['(?:total|summe|zu zahlen|gesamt)[:\s]*[€$£]?\s*([\d.,]+)']}
+                   text_patterns: ['(?m)^[^\n]*?(?<!sub)(?<!sub )(?<!sub; )(?<!sub: )(?<!sub-)\b(?:grand\s*)?total\b(?!\s*(?:dis|item|qty\b|saving))[^\n]*?(?<![\d.,])([1-9]\d{0,2}(?:\s*[.,]\s*\d{3})+|[1-9]\d*(?:[.,]\d{1,2})?|0[.,]\d*[1-9]\d*)(?!\s*%)(?![\d.,])[^\d%\n]*$',
+                                   '\b(?:total|summe|zu zahlen|gesamt)[:\s]*[€$£]?\s*([1-9][\d.,]*|0[.,]\d*[1-9]\d*)']}
   vat_rate:       {type: percent}
-  vat_amount:     {type: money, percent_to: vat_rate}
+  vat_amount:     {type: money, percent_to: vat_rate,
+                   text_patterns: ['(?m)^[^\n]*?\b(?:pb-?\s?1|ppn|[tr]ax|vat|pajak|mwst|ust)\b(?!\s*(?:invoice|id|no\b))[^\n]*?(?<![\d.,])([1-9]\d{0,2}(?:\s*[.,]\s*\d{3})+|[1-9]\d*(?:[.,]\d{1,2})?|0[.,]\d*[1-9]\d*)(?!\s*%)(?![\d.,])[^\d%\n]*$']}
   payment_method: {type: text}
   currency:       {type: currency}
 

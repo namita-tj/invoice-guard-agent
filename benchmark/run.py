@@ -382,6 +382,9 @@ def preflight(with_llm: bool, vision: bool, needs_ocr: bool) -> None:
         try:
             import pytesseract
 
+            from src.extractor import _configure_tesseract
+
+            _configure_tesseract(pytesseract)
             pytesseract.get_tesseract_version()
         except Exception as exc:
             problems.append(f"Tesseract OCR is not usable ({str(exc)[:80]}). Photographed receipts have no text "
