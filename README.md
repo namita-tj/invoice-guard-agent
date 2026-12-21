@@ -10,15 +10,18 @@ An agent that reads supplier invoices, receipts and bank statements for a small 
 
 (Formerly `local-idp-agent`. The `idp` and `idp-mcp` commands still work.)
 
-## Why I built it
+## The Problem
 
-I wanted to build AI that I can trust, so I set three rules for it. It should be reliable, explainable and useful. In practice:
+Invoice and payment fraud is no longer a rare edge case—it is a routine, expensive risk for small businesses that lack dedicated finance and security teams:
 
-- **Reliable.** A model's answer counts only if every value is printed in the document and the arithmetic adds up. Text inside a document is treated as data, never as instructions.
-- **Explainable.** Every field records where it came from and how sure the agent is. Every decision to file or hold a document comes with its reasons and an audit log.
-- **Useful.** It runs on your own machine by default (Ollama). Free hosted models (Groq, OpenRouter, Gemini) are optional, and cost per document is logged.
+- **In Europe:** According to [BPFI / FraudSMART (March 2026)](https://bpfi.ie/almost-e19-million-lost-by-smes-to-email-related-scams-over-the-past-two-years-fraudsmart/), Irish SMEs lost **nearly €19 million (€18.9M)** over two years to email-related scams, averaging **over €22,000 per incident**—driven primarily by **invoice-redirection fraud** (changing a known supplier's bank details) and impersonation scams. While **67%** of SMEs were targeted in the past 12 months, **53%** had no formal fraud guidelines or training in place.
+- **In the US:** A national survey by the [Public Private Strategies Institute (PPSI)](https://www.ppsi.org/insights/fraud-scams-ransomware-survey) estimates that fraud, scams, and ransomware act as a **$131 billion annual "hidden tax"** on small businesses, hitting **72%** of owners last year. Average losses reach **~$60,000 for payment fraud** and **>$90,000 for business email compromise**, yet only **40%** of businesses feel prepared for payment fraud.
+
+**Invoice Guard Agent** acts as a local-first safety check right before a bill is filed or paid.
 
 ## How it works
+
+It accepts and processes structured financial documents—specifically **supplier invoices**, **receipts**, and **bank statements**. It works best on digital-native PDFs with ruled tables, and can also handle scans and photos (with OCR or the optional local vision model). Each file is expected to contain a single document; prose documents like contracts, multi-document PDFs, and standalone emails are not covered.
 
 ```mermaid
 flowchart LR
@@ -45,7 +48,14 @@ A deterministic pipeline does the extraction and the checks. The agents (repair,
 | CORD receipt photos, OCR only | 95 | 21.3 % field accuracy, below a plain regex baseline (25.7 %) |
 | CORD receipt photos, with a local vision model | 30 | 58.1 % field accuracy, against 46.5 % without it |
 
-The synthetic set is an upper bound, because this project wrote the documents it is tested on. On real photos the first version was worse than simple regex, and a vision model closed part of the gap. It takes about 50 seconds per receipt, and it did not improve VAT or line items. Details are in [Evaluation](docs/evaluation.md) and in Limitations below.
+**Synthetic dataset:**
+- The synthetic set is an upper bound, because this project wrote the documents it is tested on.
+
+**Real photos (CORD receipts):**
+- **First run (OCR only):** Scored 21.3% field accuracy, which was worse than a plain regex baseline (25.7%).
+- **Latest run (local vision model):** Closed part of the gap, reaching 58.1% field accuracy (against 46.5% without it). However, it takes about 50 seconds per receipt, and it did not improve VAT or line items.
+
+Details are in [Evaluation](docs/evaluation.md) and in Limitations below.
 
 ## Try it
 
@@ -63,7 +73,14 @@ Windows setup, Ollama, hosted providers and OCR are in [docs/usage.md](docs/usag
 
 ## Built with
 
-Python, pydantic, [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, Tesseract, Ollama (Llama 3.2, Qwen2.5-VL), LangChain providers, optional Langfuse tracing, MCP, FastAPI, Docker, pytest and GitHub Actions (tests, evals, a Docker build with a smoke test, and an image push to AWS ECR). Developed with Claude Code and GitHub Copilot.
+| Layer | Tools |
+| :--- | :--- |
+| **Core & Validation** | Python, pydantic |
+| **Extraction & OCR** | [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, Tesseract |
+| **Models & Orchestration** | Ollama (`Llama 3.2`, `Qwen2.5-VL`), LangChain providers |
+| **API & Observability** | FastAPI, MCP, optional Langfuse tracing |
+| **CI/CD & Infrastructure** | pytest, Docker, GitHub Actions (tests, evals, Docker build + smoke test, AWS ECR push) |
+| **Dev Workflow** | Claude Code, GitHub Copilot |
 
 ## More
 
@@ -84,7 +101,7 @@ Python, pydantic, [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, 
 - **Agents not yet measured with a real model:** every agent rule is tested with a scripted model, but the repair agent's before/after effect with a real local model (`python main.py --agents` on the benchmark corpus) is not published yet. Small local models can be unreliable at tool calling; the verification rules keep that from causing wrong values, but it limits how much they fix.
 - **Trust on first use:** a vendor profile starts from the first *verified* invoice. If that very first invoice already carried fraudulent bank details, the memory learns them; review the first invoice from a new vendor.
 - **Duplicates by content only:** a duplicate is caught when its key fields match; a re-sent invoice with a *corrected* total and a new invoice number is a different document to the agent.
+- **Email & social engineering out of scope:** many invoice-redirection attacks begin with a standalone email asking to update bank details (without an attached invoice) or CEO impersonation. This agent inspects files only; pair it with out-of-band phone verification and dual payment approval.
 - **Not covered:** contracts and other prose documents (they need text or LLM extraction, not tables), multi-document PDFs, a watch folder, and export to accounting/ERP systems.
 - table-rag identifies a document by its file name, so two different PDFs with the same name share one index entry.
 - Memory matching by extension is broad: one correction for a `.xyz` file applies to every `.xyz` file at `0.92` confidence.
-
