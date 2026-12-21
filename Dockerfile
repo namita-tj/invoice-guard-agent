@@ -7,7 +7,7 @@ COPY src ./src
 COPY agents ./agents
 COPY extractors ./extractors
 RUN python -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir ".[api,free]" \
+    && /opt/venv/bin/pip install --no-cache-dir ".[api,free,gcs]" \
     && /opt/venv/bin/pip uninstall -y invoice-guard-agent \
     && ! ls -d /opt/venv/lib/python3.12/site-packages/src /opt/venv/lib/python3.12/site-packages/extractors 2>/dev/null
 

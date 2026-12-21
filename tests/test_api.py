@@ -126,3 +126,18 @@ def test_unexpected_error_leaks_nothing(client, monkeypatch, caplog):
     r = _upload(client)
     assert r.status_code == 500 and r.json() == {"error": {"code": "internal_error", "message": "internal error"}}
     assert "SECRET" not in r.text and "SECRET" not in caplog.text
+
+
+def test_bucket_keeps_result_after_restart(client, monkeypatch):
+    from src.storage import GcsStorage
+    from tests.test_storage import FakeClient
+
+    fake = FakeClient()
+    monkeypatch.setattr("src.storage.GcsStorage", lambda bucket: GcsStorage(bucket, client=fake))
+    monkeypatch.setenv("IDP_GCS_BUCKET", "b")
+    body = _upload(client).json()
+    assert f"{body['id']}/nordlicht.pdf" in fake.objects and f"{body['id']}/result.json" in fake.objects
+    monkeypatch.setattr(api, "_results", {})  # a restart: memory and local folder are gone
+    import shutil
+    shutil.rmtree(api._upload_dir() / body["id"])
+    assert client.get(f"/documents/{body['id']}").json() == body

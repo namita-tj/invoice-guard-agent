@@ -15,7 +15,6 @@ import json
 import logging
 import os
 import sys
-import tempfile
 import time
 import uuid
 import zipfile
@@ -36,6 +35,7 @@ from src.classifier import classify_file
 from src.cli.extraction import apply_memory, attach_document_fields, attach_duplicates, attach_invoice_fields
 from src.duplicates import file_sha256
 from src.idp_memory import Memory
+from src.storage import get_storage, local_root
 
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".docx", ".xlsx", ".csv", ".txt"}
 MAX_BYTES = int(os.environ.get("IDP_MAX_UPLOAD_MB", "10")) * 1024 * 1024
@@ -151,9 +151,8 @@ _history: list[dict] = []
 
 
 def _upload_dir() -> Path:
-    root = Path(os.environ.get("IDP_API_DIR") or Path(tempfile.gettempdir()) / "invoice-guard-api")
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+    """Working copy of each upload (the pipeline reads files from disk); the durable copy is in ``storage``."""
+    return local_root()
 
 
 def _plain(value: Any) -> Any:
@@ -206,13 +205,15 @@ async def create_document(file: UploadFile) -> DocumentResult:
     folder.mkdir(parents=True)
     path = folder / guardrails.safe_filename(file.filename or "", suffix)
     path.write_bytes(data)
+    store = get_storage()
+    store.save_upload(doc_id, path.name, data)
     timeout = float(os.environ.get("IDP_REQUEST_TIMEOUT_S", "120"))
     try:
         result = await asyncio.wait_for(asyncio.to_thread(_run, path, doc_id), timeout)
     except TimeoutError:
         raise HTTPException(504, f"processing took longer than {timeout:g}s") from None
     _results[doc_id] = result
-    (folder / "result.json").write_text(result.model_dump_json(), encoding="utf-8")
+    store.save_result(doc_id, result.model_dump_json())
     return result
 
 
@@ -220,7 +221,7 @@ async def create_document(file: UploadFile) -> DocumentResult:
 def get_document(doc_id: str) -> DocumentResult:
     if doc_id in _results:
         return _results[doc_id]
-    stored = _upload_dir() / Path(doc_id).name / "result.json"
-    if doc_id.isalnum() and stored.is_file():
-        return DocumentResult.model_validate_json(stored.read_text(encoding="utf-8"))
+    stored = get_storage().load_result(doc_id) if doc_id.isalnum() else None
+    if stored is not None:
+        return DocumentResult.model_validate_json(stored)
     raise HTTPException(404, "no such document")
