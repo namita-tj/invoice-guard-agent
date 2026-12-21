@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from extractors import engine
-from src import guardrails, llm
+from src import api_logging, guardrails, llm
 from src.classifier import classify_file
 from src.cli.extraction import apply_memory, attach_document_fields, attach_duplicates, attach_invoice_fields
 from src.duplicates import file_sha256
@@ -40,6 +40,7 @@ from src.storage import get_storage, local_root
 SUPPORTED_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".docx", ".xlsx", ".csv", ".txt"}
 MAX_BYTES = int(os.environ.get("IDP_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 logger = logging.getLogger("invoice_guard.api")
+api_logging.configure()
 
 # Leading bytes each binary type must start with; text types must decode as UTF-8 / latin-1 without NULs.
 _MAGIC = {".pdf": (b"%PDF",), ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",),
@@ -129,6 +130,24 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status)
 
 
+@app.middleware("http")
+async def _request_log(request: Request, call_next: Any) -> Any:
+    """One structured line per request with a request id (also returned as X-Request-ID)."""
+    rid = uuid.uuid4().hex
+    api_logging.request_id_var.set(rid)
+    api_logging.doc_id_var.set(None)
+    start = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-ID"] = rid
+        return response
+    finally:
+        logger.info("request", extra={"method": request.method, "path": request.url.path, "status": status,
+                                      "duration_ms": round((time.perf_counter() - start) * 1000)})
+
+
 @app.exception_handler(StarletteHTTPException)
 async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     return _error(exc.status_code, {401: "unauthorized", 404: "not_found", 413: "too_large", 415: "unsupported_media",
@@ -201,6 +220,7 @@ async def create_document(file: UploadFile) -> DocumentResult:
     if not _content_ok(suffix, data):
         raise HTTPException(415, f"file content does not look like a {suffix} file")
     doc_id = uuid.uuid4().hex
+    api_logging.doc_id_var.set(doc_id)
     folder = _upload_dir() / doc_id
     folder.mkdir(parents=True)
     path = folder / guardrails.safe_filename(file.filename or "", suffix)
@@ -213,6 +233,7 @@ async def create_document(file: UploadFile) -> DocumentResult:
     except TimeoutError:
         raise HTTPException(504, f"processing took longer than {timeout:g}s") from None
     _results[doc_id] = result
+    logger.info("document processed")
     store.save_result(doc_id, result.model_dump_json())
     return result
 
