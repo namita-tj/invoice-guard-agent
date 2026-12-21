@@ -75,7 +75,7 @@ Windows setup, Ollama, hosted providers and OCR are in [docs/usage.md](docs/usag
 
 The Docker image also runs on Google Cloud Run. The deployment uses Artifact Registry for the image, Secret Manager for the API key, and a service account that can read only that one secret. The service scales to zero and is capped at two instances, so it costs nothing while idle. It was checked against the live URL: a request without a key returns 401, and a request with a valid key reaches the app and returns 404 for an unknown document.
 
-Two problems came up and are documented in the guide. Cloud Run reserves `/healthz` on its own URLs, so that path never reaches the app. The first image push was also built from an outdated checkout that lacked the key check, which is why every build gets a new tag. The step-by-step guide, including cleanup, is in [docs/gcp/README.md](docs/gcp/README.md). The AWS side (image push to ECR) is in [docs/aws/README.md](docs/aws/README.md).
+Two problems came up and are documented in the guide. Cloud Run reserves `/healthz` on its own URLs, so that path never reaches the app. The first image push was also built from an outdated checkout that lacked the key check, which is why every build gets a new tag. The step-by-step guide, including cleanup, is in [docs/gcp/README.md](docs/gcp/README.md).
 
 ## Built with
 
@@ -85,7 +85,7 @@ Two problems came up and are documented in the guide. Cloud Run reserves `/healt
 | **Extraction & OCR** | [table-rag](https://github.com/namita-tj/table-rag), PyMuPDF, Tesseract |
 | **Models & Orchestration** | Ollama (`Llama 3.2`, `Qwen2.5-VL`), LangChain providers |
 | **API & Observability** | FastAPI, MCP, optional Langfuse tracing |
-| **CI/CD & Infrastructure** | pytest, Docker, GitHub Actions (tests, evals, Docker build + smoke test, AWS ECR push) |
+| **CI/CD & Infrastructure** | pytest, Docker, GitHub Actions (tests, evals, Docker build + smoke test, Artifact Registry push) |
 | **Dev Workflow** | Claude Code, GitHub Copilot |
 
 ## More
@@ -97,7 +97,6 @@ Two problems came up and are documented in the guide. Cloud Run reserves `/healt
 - [Install, commands, privacy and design decisions](docs/usage.md)
 - [HTTP API and Docker](docs/deployment.md)
 - [Langfuse tracing](docs/tracing.md)
-- [Push to AWS ECR](docs/aws/README.md)
 - [Deploy to Google Cloud Run](docs/gcp/README.md)
 
 ## Limitations
