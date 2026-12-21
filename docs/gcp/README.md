@@ -72,7 +72,7 @@ curl.exe -s -o NUL -w "no key: %{http_code}`n"  "$URL/documents/x"              
 curl.exe -s -o NUL -w "with key: %{http_code}`n" -H "x-api-key: $KEY" "$URL/documents/x"  # 404
 ```
 
-Do not use `/healthz` against the `*.run.app` URL: Cloud Run reserves that path and answers 404 itself, so the request never reaches the app (the Docker HEALTHCHECK is unaffected). Logs: Console, Cloud Run, the service, Logs tab (or Logging, Logs Explorer).
+Do not use `/healthz` against the `*.run.app` URL: Cloud Run reserves that path and answers 404 itself, so the request never reaches the app (the Docker HEALTHCHECK is unaffected). Logs: Console, Cloud Run, the service, Logs tab (or Logging, Logs Explorer). The API writes one JSON line per request to stdout (`severity`, `message`, `request_id`, `method`, `path`, `status`, `duration_ms`; `doc_id` on upload lines), so these are searchable as `jsonPayload.<field>`. File text, filenames and keys are never logged.
 
 ## CI: push the image on every merge to main
 
