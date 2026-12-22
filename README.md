@@ -75,7 +75,7 @@ Windows setup, Ollama, hosted providers and OCR are in [docs/usage.md](docs/usag
 
 The Docker image also runs on Google Cloud Run. The deployment uses Artifact Registry for the image, Secret Manager for the API key, and a service account that can read only that one secret. The service scales to zero and is capped at two instances, so it costs nothing while idle. It was checked against the live URL: a request without a key returns 401, and a request with a valid key reaches the app and returns 404 for an unknown document.
 
-Two problems came up and are documented in the guide. Cloud Run reserves `/healthz` on its own URLs, so that path never reaches the app. The first image push was also built from an outdated checkout that lacked the key check, which is why every build gets a new tag. The step-by-step guide, including cleanup, is in [docs/gcp/README.md](docs/gcp/README.md).
+Two problems came up and are documented in the guide. Cloud Run reserves `/healthz` on its own URLs, so that path never reaches the app. The first image push was also built from an outdated checkout that lacked the key check, which is why every build gets a new tag. The API writes structured JSON logs with a request id and a document id, so Cloud Logging can filter on `jsonPayload.status` or `jsonPayload.doc_id`. A log-based metric counts the API's own error lines, and an email alert fires on 3 or more in 5 minutes; I tested it by making uploads fail on purpose. The step-by-step guide, including cleanup, is in [docs/gcp/README.md](docs/gcp/README.md).
 
 ## Built with
 
